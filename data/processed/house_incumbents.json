@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-22T19:09:48.108190+00:00",
+  "fetched_at": "2026-12-23T05:53:45.785817+00:00",
   "members": [
     {
       "race_id": "2026-H-AK-01",
@@ -442,14 +442,6 @@
       "open_reason": ""
     },
     {
-      "race_id": "2026-H-CA-34",
-      "incumbent_name": "Jimmy Gomez",
-      "incumbent_party": "D",
-      "bioguide_id": "G000585",
-      "open_seat": false,
-      "open_reason": ""
-    },
-    {
       "race_id": "2026-H-CA-35",
       "incumbent_name": "Norma J. Torres",
       "incumbent_party": "D",
@@ -614,14 +606,6 @@
       "incumbent_name": "Jeff Hurd",
       "incumbent_party": "R",
       "bioguide_id": "H001100",
-      "open_seat": false,
-      "open_reason": ""
-    },
-    {
-      "race_id": "2026-H-CO-04",
-      "incumbent_name": "Lauren Boebert",
-      "incumbent_party": "R",
-      "bioguide_id": "B000825",
       "open_seat": false,
       "open_reason": ""
     },
