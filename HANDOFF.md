@@ -152,7 +152,11 @@ Unreviewed families with live pairs go to `data/processed/series_review.csv` and
 issue. **Template match** (`utils/rules_template.py`) auto-reviews a family when both of its
 rules texts (names, dates and numbers masked) match both texts of an approved reference. The
 references are `tests/data/reviewed_families.json` plus the auto-grown `data/template_refs.json`.
-Soccer BTTS / correct-score pairs are checked per pair from the standard period clause.
+Soccer BTTS / correct-score / winner / total / spread pairs are checked per pair from the
+standard period clause (`_SOCCER`: each platform's sentence for full match, first half, second
+half). When a platform rewords that sentence every soccer pair falls to hand review; Polymarket
+did in mid-December 2026 and it went unnoticed for two weeks, so the health issue now flags a
+soccer family whose two texts were read and still failed (`rules_read` in series_review.csv).
 First-to-score always stays hand-reviewed, because Kalshi counts extra time.
 
 ---

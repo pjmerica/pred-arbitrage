@@ -1177,6 +1177,7 @@ def run():
         _mslug = _mm.group(1) if _mm else None
         st, _e = _map_status(_fams, ser, slug, pm_market_slug=_mslug)
         _tf = None
+        _read = None     # both rules texts read? (health tells a failed fetch from a failed check)
         # Mention markets ("What will X say?") are rejected by rule until both
         # rule sets can be read side by side: Kalshi counts plural / possessive
         # forms, Polymarket's counting rules live in a separate PDF, and the
@@ -1201,6 +1202,7 @@ def run():
         if st == "unreviewed" and ser:
             _kt = _tscr.get_rules("kalshi", result.at[idx, "market_id_a"], _tcache)
             _pt = _tscr.get_rules("polymarket", result.at[idx, "market_id_b"], _tcache)
+            _read = bool(_kt and _pt)
             if _kt and _pt:
                 _tf, _ts = _template_match(_kt, _pt, result.at[idx, "question_a"], result.at[idx, "question_b"], _trefs)
                 if _tf:
@@ -1243,7 +1245,8 @@ def run():
                             "return_pct": result.at[idx, "guaranteed_return_pct"],
                             "question_a": result.at[idx, "question_a"],
                             "question_b": result.at[idx, "question_b"],
-                            "url_a": result.at[idx, "url_a"], "url_b": result.at[idx, "url_b"]})
+                            "url_a": result.at[idx, "url_a"], "url_b": result.at[idx, "url_b"],
+                            "rules_read": bool(_read)})
     _tscr._save_cache(_tcache)
     if _new_refs:
         import json as _json
@@ -1267,11 +1270,14 @@ def run():
                       baskets=("arb_type", lambda s: int(s.isin(["guaranteed", "unverified"]).sum())),
                       best_return_pct=("return_pct", "max"),
                       example_a=("question_a", "first"), example_b=("question_b", "first"),
-                      url_a=("url_a", "first"), url_b=("url_b", "first"))
+                      url_a=("url_a", "first"), url_b=("url_b", "first"),
+                      # pairs whose two rules texts were both read (2026-12-28)
+                      rules_read=("rules_read", "sum"))
                  .reset_index().sort_values(["baskets", "pairs"], ascending=False))
     else:
         grp = pd.DataFrame(columns=["kalshi_series", "polymarket_family", "pairs", "baskets",
-                                    "best_return_pct", "example_a", "example_b", "url_a", "url_b"])
+                                    "best_return_pct", "example_a", "example_b", "url_a", "url_b",
+                                    "rules_read"])
     # Always rewrite: an empty queue must replace a stale file, not keep it.
     grp.to_csv(PROCESSED / "series_review.csv", index=False)
     print(f"Review queue: {len(grp)} unreviewed series families -> data/processed/series_review.csv")

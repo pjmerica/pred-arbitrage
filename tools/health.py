@@ -73,19 +73,30 @@ def collect():
     except (OSError, pd.errors.EmptyDataError):
         q = pd.DataFrame()
     if len(q):
-        # Soccer BTTS / correct-score families are checked automatically from
-        # the rules text each scan; one in the queue means that check couldn't
-        # fetch the rules this time (rate limit). Info only — the next scan
-        # retries — so it doesn't open an issue and notify for nothing.
+        # Soccer families are checked automatically from the rules text each
+        # scan. One in the queue whose texts could not be fetched (rate limit)
+        # is info only: the next scan retries. One whose texts WERE read failed
+        # the check itself, which means a platform reworded its template: from
+        # about Dec 13 2026 Polymarket's new wording held back every soccer
+        # pair for two weeks while this line called it a failed fetch.
         try:
             from utils.rules_template import SOCCER_SERIES
             auto = q[q["kalshi_series"].astype(str).str.match(SOCCER_SERIES)]
         except ImportError:
             auto = q.iloc[0:0]
         q = q[~q.index.isin(auto.index)]
-        if len(auto):
-            info.append(f"{len(auto)} soccer families waiting for an automatic rules-text check "
-                        f"(rules fetch failed this run): " + ", ".join(auto["kalshi_series"].astype(str)[:10]))
+        read = pd.to_numeric(auto["rules_read"], errors="coerce").fillna(0) > 0 if "rules_read" in auto else None
+        failed = auto[read] if read is not None else auto.iloc[0:0]
+        waiting = auto[~read] if read is not None else auto
+        if len(failed):
+            act.append(f"**{len(failed)} soccer families failed the automatic rules check with both rules texts read** "
+                       f"({', '.join(failed['kalshi_series'].astype(str)[:8])}"
+                       + (", ..." if len(failed) > 8 else "") + "): neither text carries a recognised period "
+                       "clause, so a platform has probably reworded its template. Compare one pair's two texts "
+                       "with `_SOCCER` in utils/rules_template.py; until then their pairs are held back.")
+        if len(waiting):
+            info.append(f"{len(waiting)} soccer families waiting for an automatic rules-text check "
+                        f"(rules fetch failed this run): " + ", ".join(waiting["kalshi_series"].astype(str)[:10]))
     if len(q):
         drafts = {d.get("kalshi_series"): d for d in (_json("llm_reviews.json") or [])}
         def _draft(ser):

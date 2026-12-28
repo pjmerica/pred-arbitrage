@@ -16,13 +16,26 @@ words and exact-score orientation at match time.
 import re
 
 # (period, Kalshi clause, Polymarket clause)
+# Polymarket rewrote its soccer rules in mid-December 2026: the period is now
+# "This market refers only to the outcome within 90 minutes plus stoppage
+# time. Extra time and penalty shootouts are excluded if played." (first half:
+# "...within the first half of regulation. Second-half goals, extra time, and
+# penalty shootouts are excluded if played."). Only the old sentences were
+# recognised, so from about Dec 13 every soccer pair fell back to hand review
+# (template rows on the board went from ~4,000 to ~500). The new template also
+# moved cancellations and abandonments to "last fair market price" after 48 h,
+# as Kalshi does, and added early "Yes"/"Over" once goals have stood past the
+# restart: settlement timing, not the outcome. No second-half pair was open on
+# 2026-12-28 to read, so the 2H wording is still the old one.
 _SOCCER = [
     ("full",
      r"after 90 minutes plus stoppage time \(does not include extra time",
-     r"first 90 minutes of regular play plus stoppage time|end of 90 minutes of regulation plus stoppage time"),
+     r"first 90 minutes of regular play plus stoppage time|end of 90 minutes of regulation plus stoppage time"
+     r"|outcome within 90 minutes plus stoppage time\. Extra time and penalty shootouts are excluded"),
     ("1h",
      r"Only goals scored during the 1st Half",
-     r"first 45 minutes of regular play plus first-half stoppage time"),
+     r"first 45 minutes of regular play plus first-half stoppage time"
+     r"|outcome within the first half of regulation\. Second-half goals, extra time, and penalty shootouts are excluded"),
     ("2h",
      r"Only goals scored during the 2nd Half",
      r"second half of regular play plus second-half stoppage time"),

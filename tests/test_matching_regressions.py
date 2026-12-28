@@ -565,6 +565,28 @@ def test_soccer_rules_template():
     assert soccer_period(k_1h, p_1h) == "1h"
     assert soccer_period(k_full, p_1h) is None          # periods disagree
     assert soccer_period(k_full, "resolves on the full game including extra time") is None
+    # Polymarket's December 2026 wording (both the full match and the first half).
+    p_full_new = ("This market will resolve to \"No\" if either team fails to score (i.e., if one or both teams finish "
+                  "with zero goals). This market refers only to the outcome within 90 minutes plus stoppage time. "
+                  "Extra time and penalty shootouts are excluded if played. Accelerated resolution: This market may "
+                  "resolve to \"Yes\" before the match has concluded once both ... have scored at least one goal and "
+                  "each of those goals has stood past the next kick-off (the restart after the goal, or the start of "
+                  "the second half if the goal is the last action of the first half).")
+    p_1h_new = ("... each score at least one goal during the first half of regulation. This market will resolve to "
+                "\"No\" if either team fails to score in the first half (i.e., if one or both teams finish the first "
+                "half with zero goals). This market refers only to the outcome within the first half of regulation. "
+                "Second-half goals, extra time, and penalty shootouts are excluded if played.")
+    p_score_new = ("...considering only the result at the end of 90 minutes plus stoppage time. If the actual score is "
+                   "not one of the explicitly listed outcomes, this market will resolve to \"Any Other Score\". This "
+                   "market refers only to the outcome within 90 minutes plus stoppage time. Extra time and penalty "
+                   "shootouts are excluded if played.")
+    assert soccer_period(k_full, p_full_new) == "full"
+    assert soccer_period(k_full, p_score_new) == "full"
+    assert soccer_period(k_1h, p_1h_new) == "1h"
+    assert soccer_period(k_1h, p_full_new) is None       # periods disagree
+    assert soccer_period(k_full, p_1h_new) is None
+    # The period sentence without its exclusion of extra time is not enough.
+    assert soccer_period(k_full, "This market refers only to the outcome within 90 minutes plus stoppage time.") is None
     assert SOCCER_SERIES.match("KXEPL1HBTTS") and SOCCER_SERIES.match("KXEPLSCORE")
     assert not SOCCER_SERIES.match("KXEPLFTTS")          # first-to-score stays hand-reviewed
 
@@ -1262,3 +1284,33 @@ def test_polymarket_fee_exponent_guard():
     assert _fee_rate({"feesEnabled": True, "feeSchedule": {"exponent": 1, "rate": 0.07}}) == 0.07
     assert _fee_rate({"feesEnabled": True, "feeSchedule": {"exponent": 2, "rate": 0.25}}) is None
     assert _fee_rate({"feesEnabled": False}) == 0.0
+
+
+def test_health_tells_a_failed_fetch_from_a_failed_rules_check(tmp_path, monkeypatch):
+    # 2026-12-28: Polymarket reworded its soccer rules in mid-December and every
+    # soccer pair failed the template check, while the health issue called it a
+    # failed fetch ("info", no notification) for two weeks. A soccer family whose
+    # two texts were read and still failed is now something a person must look at.
+    import pandas as pd
+    from tools import health
+    cols = ["kalshi_series", "polymarket_family", "pairs", "baskets", "best_return_pct",
+            "example_a", "example_b", "url_a", "url_b"]
+    rows = [["KXEPLGAME", "epl-*-<date>", 60, 1, 2.0, "a", "b", "", ""],
+            ["KXSERIEATOTAL", "sea-*-<date>", 52, 0, None, "a", "b", "", ""],
+            ["KX1SONG", "billboard", 17, 6, 3.0, "a", "b", "", ""]]
+    monkeypatch.setattr(health, "PROCESSED", tmp_path)
+    monkeypatch.setattr(health, "_board", lambda: {"races": []})
+
+    pd.DataFrame([r + [n] for r, n in zip(rows, [60, 0, 17])], columns=cols + ["rules_read"]) \
+        .to_csv(tmp_path / "series_review.csv", index=False)
+    act, info = health.collect()
+    text = "\n".join(act)
+    assert "1 soccer families failed the automatic rules check" in text and "KXEPLGAME" in text
+    assert any("1 soccer families waiting" in i and "KXSERIEATOTAL" in i for i in info)
+    assert "**1 unreviewed market families**" in text and "KX1SONG" in text
+
+    # A file written before the column existed reads as before: all waiting.
+    pd.DataFrame(rows, columns=cols).to_csv(tmp_path / "series_review.csv", index=False)
+    act, info = health.collect()
+    assert not any("failed the automatic rules check" in a for a in act)
+    assert any("2 soccer families waiting" in i for i in info)
