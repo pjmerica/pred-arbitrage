@@ -55,6 +55,21 @@ def window(text) -> tuple[date | None, date | None]:
     if m:
         season_end = date(int(m.group(1)), 11, 30)
         end = season_end if end is None else min(end, season_end)
+    # A calendar year as the only window: Kalshi "Will Trump grant clemency to
+    # X in 2027? ... by Donald Trump in 2027 (ET)" states no date at all, so
+    # its window read as unknown and the approved pardon family paired it
+    # with Polymarket's "between November 12, 2026 and December 31, 2026"
+    # as a 15% guaranteed basket (2026-12-28): a 2027 pardon loses both legs.
+    # Only Kalshi's window form "in <year> (ET)", only when the text has no
+    # explicit date, and only one such year: "wins the Nobel Peace Prize in
+    # 2027" or "a primary or caucus in 2028" name the year of an event, not a
+    # window, and reading them as one flagged approved award and primary
+    # baskets against Polymarket's later "Other" deadlines.
+    if start is None and end is None:
+        years = set(re.findall(r"\bin (20\d\d) \(et\)", t))
+        if len(years) == 1:
+            y = int(years.pop())
+            start, end = date(y, 1, 1), date(y, 12, 31)
     return start, end
 
 

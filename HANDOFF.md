@@ -105,7 +105,10 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
   The action text names the reason.
 - **Window containment** (`utils/rules_window.py`): the YES leg's resolution window must
   contain the NO leg's. "Postponed after <date>" counts as a window end, and Kalshi's close
-  date stands in for a missing end on tournament / primary / template pairs. A family's
+  date stands in for a missing end on tournament / primary / template pairs. Kalshi's
+  "in <year> (ET)" with no other date reads as that calendar year (2026-12-28: an approved
+  family can roll to next year's Kalshi event while Polymarket's stays on this year's; the
+  pardon family did, and showed 15% "guaranteed" on disjoint windows). A family's
   `safe_yes` is enforced here.
 - **Stakes are proportional to price** (equal contracts on both legs). Return and profit are
   per $ staked. Never size by inverse odds: that split was backwards and lost money in the

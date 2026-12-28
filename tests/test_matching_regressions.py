@@ -1314,3 +1314,31 @@ def test_health_tells_a_failed_fetch_from_a_failed_rules_check(tmp_path, monkeyp
     act, info = health.collect()
     assert not any("failed the automatic rules check" in a for a in act)
     assert any("2 soccer families waiting" in i for i in info)
+
+
+def test_window_reads_kalshi_calendar_year():
+    # 2026-12-28: the approved pardon family paired Kalshi "in 2027 (ET)" with
+    # Polymarket's Nov 12 - Dec 31, 2026 window as a 15% guaranteed basket; a
+    # 2027 pardon loses both legs. Kalshi's text states no date, so its window
+    # read as unknown and the containment check passed.
+    from datetime import date
+    from utils.rules_window import window, yes_window_contains_no
+    k = ("Will Trump grant clemency to Jensen Huang in 2027? If Jensen Huang has been given a presidential pardon, "
+         "commutation, or reprieve by Donald Trump in 2027 (ET), then the market resolves to Yes.")
+    p = ("Will Trump pardon Jensen Huang before 2027? This market will resolve to \"Yes\" if the listed individual "
+         "receives a presidential pardon, commutation, or reprieve from Donald Trump between November 12, 2026 and "
+         "December 31, 2026, 11:59 PM ET.")
+    assert window(k) == (date(2027, 1, 1), date(2027, 12, 31))
+    assert not yes_window_contains_no(p, k)[0]
+    assert not yes_window_contains_no(k, p, today=date(2026, 12, 28))[0]
+    # The year of an event is not a window: approved award and primary
+    # families against Polymarket's later "Other" deadlines stay unflagged.
+    nobel_k = "If Donald Trump wins the Nobel Peace Prize in 2027, then the market resolves to Yes."
+    nobel_p = ("Will Donald Trump win the Nobel Peace Prize in 2027? ... If the 2027 Nobel Peace Prize is not announced "
+               "by March 31, 2028, 11:59 PM ET, this market will resolve to \"No\".")
+    assert window(nobel_k) == (None, None)
+    assert yes_window_contains_no(nobel_k, nobel_p)[0]
+    assert window("Michigan is expected to hold a Republican presidential primary or caucus in 2028.") == (None, None)
+    # An explicit date wins over the year; two different years read as unknown.
+    assert window("by Donald Trump in 2027 (ET) and before Jan 1, 2027") == (None, date(2027, 1, 1))
+    assert window("in 2026 (ET) or in 2027 (ET)") == (None, None)
