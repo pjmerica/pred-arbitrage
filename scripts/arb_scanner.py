@@ -1150,7 +1150,9 @@ def run():
     from utils.rules_template import soccer_period as _soccer_period, SOCCER_SERIES as _SOCCER_SERIES
     from utils.rules_template import load_template_refs as _load_trefs, template_match as _template_match
     _tref_files = [ROOT / "tests" / "data" / "reviewed_families.json", ROOT / "data" / "template_refs.json"]
-    _trefs = _load_trefs(_tref_files)
+    _trefs = _load_trefs(_tref_files, withdrawn={
+        f"{f.get('kalshi_series')} | {f.get('polymarket_event_slug_regex')}"
+        for f in _fams if f.get("status") == "rejected"})
     _tref_names = {r["family"] for r in _trefs}
     _new_refs = []
     result["template_of"] = None

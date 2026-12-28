@@ -1068,11 +1068,9 @@
   {
    "kalshi_series": "KXGREEKPM",
    "polymarket_event_slug_regex": "^next-prime-minister-of-greece",
-   "status": "approved",
-   "note": "Both: first PM formally appointed / sworn in after the next Greek general election (caretakers excluded; an early election counts).",
-   "caveat": "Polymarket Other if nobody takes office by Dec 31, 2027; Kalshi runs to Jul 25, 2028.",
-   "safe_yes": "kalshi",
-   "rules_read": "2026-10-13"
+   "status": "rejected",
+   "note": "Rejected 2026-12-28 (was approved 2026-10-13 with safe_yes kalshi). Kalshi: 'If new elections are called before government formation, the Contract resolves to No one immediately and No for all other strikes'; Polymarket pays whoever takes office after the repeat election (an early election counts). YES Kalshi + NO Polymarket then loses both legs if the same person wins the repeat election (Greece held repeat elections in 2012 and 2023). The other direction loses both legs if nobody takes office by Dec 31, 2027 (Polymarket Other) and that person does before Jul 25, 2028 (Kalshi). No direction is a hedge. The site has excluded the pair since 2026-12-27.",
+   "rules_read": "2026-12-28"
   },
   {
    "kalshi_series": "KXNUEVOLEONGOV",

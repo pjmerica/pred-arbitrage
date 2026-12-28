@@ -1342,3 +1342,20 @@ def test_window_reads_kalshi_calendar_year():
     # An explicit date wins over the year; two different years read as unknown.
     assert window("by Donald Trump in 2027 (ET) and before Jan 1, 2027") == (None, date(2027, 1, 1))
     assert window("in 2026 (ET) or in 2027 (ET)") == (None, None)
+
+
+def test_rejected_family_is_no_template_reference():
+    # 2026-12-28: the Greek PM family was approved on Oct 13 (and recorded as a
+    # template reference), then rejected: Kalshi voids every name if a repeat
+    # election is called. A reference the series map has since rejected must
+    # not approve look-alike families (Finland's PM family was in the queue).
+    import json
+    from utils.rules_template import load_template_refs
+    from utils.series_map import load
+    refs_path = "data/template_refs.json"
+    greek = "KXGREEKPM | ^next-prime-minister-of-greece"
+    assert any(o["family"] == greek for o in json.loads(open(refs_path, encoding="utf8").read()))
+    assert greek in {r["family"] for r in load_template_refs([refs_path])}
+    rejected = {f"{f['kalshi_series']} | {f['polymarket_event_slug_regex']}" for f in load() if f.get("status") == "rejected"}
+    assert greek in rejected
+    assert greek not in {r["family"] for r in load_template_refs([refs_path], withdrawn=rejected)}

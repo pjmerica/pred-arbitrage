@@ -138,11 +138,16 @@ def template_blockers(kalshi_text, poly_text):
     return out
 
 
-def load_template_refs(paths):
+def load_template_refs(paths, withdrawn=()):
     """Approved reference families: [{family, kn, pn}] from JSON files of
-    {family, status, kalshi_q, poly_q, kalshi_rules, poly_rules}."""
+    {family, status, kalshi_q, poly_q, kalshi_rules, poly_rules}.
+
+    withdrawn: family keys ("SERIES | slug regex") the series map has since
+    rejected. data/template_refs.json records an approval when it is made and
+    is never rewritten, so without this a family rejected later (the Greek PM,
+    2026-12-28) would go on approving look-alike families by template."""
     import json
-    refs, seen = [], set()
+    refs, seen = [], set(withdrawn)
     for p in paths:
         try:
             rows = json.loads(open(p, encoding="utf8").read())
