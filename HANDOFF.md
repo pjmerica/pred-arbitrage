@@ -330,6 +330,10 @@ grades them REAL / MARGINAL / THIN / GONE / WRONG_PAIR at 0/1/3 pp slippage.
   Polymarket but a Kalshi-determined "fair price" on Kalshi, so a game basket can return less than its cost
   (~1-2% of tennis matches). No warning or hold-back; don't re-propose.
 - **PredictIt** has no public order book, and its API can be ~5 min stale.
+- **pandas is pinned below 4** (`requirements.txt`, 2026-12-29). CI installs the newest pandas, and
+  3.x logged three `Pandas4Warning`s that 4.0 turns into errors: `.at` adding a column in the
+  scanner's re-price loop, and `&` / `~` on an empty text column in `elections.py` (both fixed). Lift
+  the pin once a run under pandas 4 logs no warnings.
 - **Bucket and deadline limits** (2026-12-28, after the bucket reader and the FOMC deadline went in;
   see §2). What they still don't do:
   - The matcher's own numeric guard (`match_fuzzy`) drops a pair whose titles share no number, so

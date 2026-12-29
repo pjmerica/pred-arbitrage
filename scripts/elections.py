@@ -363,9 +363,11 @@ def _load_kalshi_general():
 
     # Exclude nomination/primary markets — they share the series ticker
     # with general markets but ask a different question.
+    # .astype(bool): an empty column maps to a text dtype, and & / ~ on text
+    # is deprecated in pandas 3 (Pandas4Warning in CI) and will raise in 4.
     not_primary = ~title_for_match.str.contains(
         "nominee|primary|nominate", case=False, na=False
-    ) & ~title_for_match.map(is_derivative)
+    ) & ~title_for_match.map(is_derivative).astype(bool)
 
     # Side detection. The first two alternatives in each regex match
     # polling-agg's raw API title shape (preferred). The "...party"
@@ -434,7 +436,7 @@ def _load_predictit_general():
         return pd.DataFrame()
     df = df[df["race_id"].notna() & df["implied_prob"].notna()].copy()
     df = df[df["contract_name"].str.strip().isin(["Democratic", "Republican"])
-            & ~df["market_name"].map(is_derivative)].copy()
+            & ~df["market_name"].map(is_derivative).astype(bool)].copy()
 
     dem = df[df["contract_name"].str.strip() == "Democratic"][
         ["race_id", "implied_prob", "best_buy_yes", "best_sell_yes", "market_id",

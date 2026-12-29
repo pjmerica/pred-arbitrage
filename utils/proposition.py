@@ -24,6 +24,7 @@ disagree (or None). It's a gate, not a matcher: fuzzy scoring still
 proposes candidates; this rejects any candidate whose outcome differs.
 """
 
+import functools
 import math
 import re
 import unicodedata
@@ -243,6 +244,7 @@ def _is_year_span(lo, hi) -> bool:
     return all(float(x).is_integer() and 1900 <= x <= 2100 for x in (lo, hi))
 
 
+@functools.lru_cache(maxsize=1 << 16)       # the matcher compares each title many times
 def _bucket(title):
     """(interval, has_unit) or None; see bucket()."""
     t = str(title or "").lower()

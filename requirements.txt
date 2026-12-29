@@ -1,4 +1,6 @@
-pandas
+# Below 4 (2026-12-29): pandas 4 turns its 3.x deprecations into errors, and CI
+# installs the newest release. Lift once a run under 4 is clean.
+pandas<4
 numpy
 rapidfuzz
 # Required by scrapers/house_incumbents.py (added 2026-06-21 with the

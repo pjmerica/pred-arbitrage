@@ -959,6 +959,11 @@ def run():
                                           .replace("{pb}", row.get("platform_b", "").title())
             _one_way_note(arb)
             for k, v in arb.items():
+                # .at cannot add a column ("fee_model" exists only after a
+                # re-price): deprecated in pandas 3, a KeyError in 4, and
+                # requirements.txt does not pin pandas.
+                if k not in result.columns:
+                    result[k] = None
                 result.at[idx, k] = v
             rg = arb.get("raw_gap_pp")
             result.at[idx, "suspicious"] = bool(rg is not None and rg > 20)
