@@ -208,6 +208,7 @@ tr.suspicious-row td { opacity: 0.6; }
   <strong>Fees.</strong> Guar. Return uses each platform's published taker fee at the price each leg trades: Kalshi 0.07 × p × (1−p) per contract (per-series multiplier), Polymarket rate × p × (1−p) with each market's own rate (crypto 7%, sports/culture 5%, politics 4%, geopolitics 0), and PredictIt 10% of profit + 5% withdrawal. A 0.5¢ safety margin is added per basket. <strong>Net gap</strong> still subtracts a flat estimate (Kalshi 2%, Polymarket 2%, PredictIt 12%).
   <strong>Bet ($100 total)</strong> = how to split $100 so you hold the same number of contracts on both legs (that's what makes it a hedge). <strong>Guar. Return</strong> is profit on the money staked, after estimated fees. <strong>"max ≈ $X at these prices"</strong> = how much you can put in before the best quote on either leg runs out; beyond that the return shrinks.
   <strong>Before you trade.</strong> Polymarket prices are from its international exchange (gamma / CLOB APIs); the separate Polymarket US app has its own books, markets and fees, so these numbers don't apply there. The two legs are separate orders: the second can move before you fill it, and quotes here are up to ~2 hours old (header clock). Money is tied up until the later leg settles (election baskets: January 2027), so a 1% basket is a small annual return. PredictIt publishes no order sizes, so its baskets show no "max ≈ $X". Each platform resolves its own market (Polymarket via a disputable UMA vote, Kalshi internally); a contested outcome can settle differently even when the rules match. Games, matches and fights: if one is cancelled or not started within 48 hours (tennis: a walkover), Kalshi pays a "fair price" it sets while Polymarket pays 50-50 or waits for the make-up game, so the basket is only hedged if the game is played. <strong>✓ rules checked</strong> = a soccer BTTS / correct-score pair whose two rules texts carry the same standard period clause (90 min + stoppage, or one half), checked per pair.
+  <strong>one way</strong> = the two markets are different ranges of the same count or number, one inside the other (Kalshi "10 to 19 launches", Polymarket "10-14"). Only YES on the wider range + NO on the narrower one is a hedge, so only that direction is priced; it pays $2 instead of $1 when the result lands between the two. Ranges that overlap only in part are not paired.
   Sorted by guaranteed first (highest locked return first), then soonest settlement date. <strong>⚠ verify</strong> (hidden by default) = the two legs may not be the same question: a gap &gt;20pp, rules text that looks different, one market already effectively settled while the other isn't, different time windows, a crypto basket in the direction that can lose both legs, a game already in play, or a return above 25%. <strong>ⓘ liquidity</strong> (shown) = a thin or wide order book; the pair is fine, but little size is available (see "max ≈ $X"). Hover either badge for the reason.
 </div>
 
@@ -494,6 +495,12 @@ function render() {
       : reasons.length
       ? `<span class="badge-fuzzy" title="${reasons.join(' · ').replace(/"/g,'&quot;')}" style="cursor:help;color:#94a3b8">ⓘ liquidity</span>`
       : '';
+    // Nested ranges (2026-12-29): only YES on the wider range is a hedge,
+    // and the board prices only that direction (bucket_yes_leg).
+    const wideName = r.bucket_yes_leg ? (r[`platform_${r.bucket_yes_leg}`] || '') : '';
+    const oneWayBadge = r.bucket_yes_leg
+      ? `<span class="badge-fuzzy" style="cursor:help;color:#94a3b8" title="${esc(`The two ranges nest: the ${wideName.charAt(0).toUpperCase() + wideName.slice(1)} range contains the other one, so only YES on ${wideName.charAt(0).toUpperCase() + wideName.slice(1)} + NO on the other platform is a hedge, and only that direction is priced here. That basket pays $2 instead of $1 when the result is inside the wider range but outside the narrower one.`)}">one way</span>`
+      : '';
 
     // Per-platform YES/NO fillable ASK cells. Only the two platforms
     // in this pair have prices; the third shows '—'. We use ASK (what
@@ -551,7 +558,7 @@ function render() {
       ? `<span class="${settleCls}">${r.settle_date}${days !== null ? ` <span style="color:#4a5568">(${days}d)</span>` : ''}</span>` : '—';
 
     return `<tr class="${isGuaranteed ? 'guaranteed' : ''}${r.suspicious ? ' suspicious-row' : ''}">
-      <td>${typeBadge}${suspBadge}</td>
+      <td>${typeBadge}${suspBadge}${oneWayBadge}</td>
       <td class="q-cell">
         <div class="leg">${platHtml(r.platform_a, r.url_a)} <span class="leg-q">${esc(r.question_a)}</span></div>
         <div class="leg">${platHtml(r.platform_b, r.url_b)} <span class="leg-q">${esc(r.question_b)}</span></div>

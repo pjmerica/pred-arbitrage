@@ -101,6 +101,14 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
     15-19, the 16.79% the Starship family showed);
   - overlapping in part, or not at all: different questions, the gate rejects the pair.
 
+  A one-way basket can pay $2: YES on the wider range + NO on the narrower pays both legs when
+  the result falls between them. Its action text says so, and the board shows a "one way" badge.
+  **Margin buckets carry a side** (2026-12-29): in a title about a margin ("margin", "win ... by")
+  a Republican-side bucket reads as negative, so Kalshi "popular vote margin — Dem, 0 to 2%" and
+  "— GOP, 0 to 2%" ([0, 2] and [-2, 0]) share only a tie and are rejected. A margin naming no side
+  (or both) is not compared with one naming a side, nor a margin with a non-margin. Spreads ("X wins
+  by over 5.5 points") are margins with no party and compare as before.
+
   Endpoints count ("above $327,000" holds less than "at least $327,000"). Values compare as
   real numbers, except that when both titles name the same count noun (`_COUNT_NOUN`: wins,
   launches, games, goals, seats, ...) and no number carries %, $ or a magnitude, both buckets
@@ -139,7 +147,9 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
   earliest end and the NO leg on its latest (2026-12-28: the fallback was read as the end, which
   would have passed YES Polymarket against Kalshi's "Before Aug 2027"). A family's `safe_yes`
   is enforced here. The window check runs after the basket is priced, so a blocked direction is
-  downgraded to unverified rather than swapped for the other one.
+  downgraded to unverified, not swapped for the other one. Swapping would never find a basket: on
+  each venue a YES ask plus a NO ask costs at least $1, so the two directions' costs add up to at
+  least $2 and at most one of them can be under $1.
 - **Stakes are proportional to price** (equal contracts on both legs). Return and profit are
   per $ staked. Never size by inverse odds: that split was backwards and lost money in the
   likely outcome.

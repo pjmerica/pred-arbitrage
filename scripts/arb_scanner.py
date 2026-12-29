@@ -100,6 +100,16 @@ def _bucket_yes(row):
     return bucket_yes_side(qa, qb)
 
 
+def _one_way_note(arb):
+    """Explain a nested-bucket basket in its action text: why only one
+    direction is offered, and that it can pay $2 (YES on the wider range +
+    NO on the narrower pays both legs when the result falls between them)."""
+    if arb.get("bucket_yes_leg") and arb.get("arb_type") in ("guaranteed", "pre-fee"):
+        arb["action"] += (" (one way only: the YES leg's range contains the NO leg's; pays $2 instead of $1"
+                          " if the result is inside the YES range but outside the NO range)")
+    return arb
+
+
 def below_min_size(basket_size, minimum=MIN_BASKET_CONTRACTS):
     """True when the size fillable at the quoted prices on both legs is known
     and smaller than the smallest order worth placing."""
@@ -626,6 +636,7 @@ def run():
 
         # Fill in platform names in action strings
         arb["action"] = arb["action"].replace("{pa}", pa.title()).replace("{pb}", pb.title())
+        _one_way_note(arb)
 
         raw_gap_pp = arb["raw_gap_pp"]
         # Flag gaps > 20pp as suspicious — large gaps usually indicate a
@@ -946,6 +957,7 @@ def run():
                 for s_ in "ab") else "partial-flat"
             arb["action"] = arb["action"].replace("{pa}", row.get("platform_a", "").title()) \
                                           .replace("{pb}", row.get("platform_b", "").title())
+            _one_way_note(arb)
             for k, v in arb.items():
                 result.at[idx, k] = v
             rg = arb.get("raw_gap_pp")

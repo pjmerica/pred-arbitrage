@@ -1405,6 +1405,8 @@ _SHIP_P = "Will {} SpaceX Starship launches successfully reach Space in 2027?"
     (_SHIP_P.format("<5"), (-float("inf"), False, 5, False)),
     ("Will 4 or fewer seats flip?", (-float("inf"), False, 4, True)),
     ("Will the high in NYC be 57° or below?", (-float("inf"), False, 57, True)),
+    ("Highest temperature in NYC on Dec 30? — 85° to 86°", (85, True, 86, True)),
+    ("Will the high be 84-85°F?", (84, True, 85, True)),
     ("Will inflation be between 3% and 3.5%?", (3, True, 3.5, True)),
     ("Will Tesla deliver 400k-450k vehicles in Q4?", (400000, True, 450000, True)),
     ("Bitcoin above $150,000 on Dec 31?", (150000, False, float("inf"), False)),
@@ -1510,3 +1512,37 @@ def test_fomc_meeting_window():
     # No schedule and no fallback: anywhere in the named month.
     bare = "decreased between December 16, 2025 and the completion of the FOMC meeting for September 2027."
     assert window(bare)[1] == date(2027, 9, 1) and window_latest_end(bare) == date(2027, 9, 30)
+
+
+_MARGIN = "What will be the popular vote margin in the 2028 presidential election? — {}"
+
+
+@pytest.mark.parametrize("a,b,rel", [
+    # A Democratic 0-2 point win and a Republican one share only a tie.
+    (_MARGIN.format("Dem, 0 to 2%"), _MARGIN.format("GOP, 0 to 2%"), "differ"),
+    (_MARGIN.format("Dem, 0 to 2%"), "Will the Republican candidate win the popular vote by 0-2%?", "differ"),
+    ("What will be the national vote margin in the 2026 House midterms? — Democrats 12-15%",
+     "Will Republicans win the House popular vote by 12-15%?", "differ"),
+    (_MARGIN.format("Dem, 0 to 2%"), _MARGIN.format("Dem, 0 to 2%"), "same"),
+    (_MARGIN.format("GOP, 2 to 4%"), "Will the Republican candidate win the popular vote by 2-4%?", "same"),
+    # Signed the same way, the nesting still reads: GOP 12+ inside GOP 10+.
+    (_MARGIN.format("GOP, 12% or more"), "Will the Republican candidate win the popular vote by 10% or more?", "b"),
+    # A side against no side, and a margin against a non-margin: not comparable.
+    (_MARGIN.format("Dem, 0 to 2%"), "Will the popular vote margin be under 2%?", "differ"),
+    ("Will the Democrat win by 0-2%?", "Will the vote be 0-2%?", "differ"),
+    # Spreads are margins with no party: compared as before.
+    ("Kansas City vs Atlanta: Spread — Kansas City wins by over 5.5 points",
+     "Will Kansas City win by more than 5.5 points?", "same"),
+])
+def test_margin_buckets_have_a_side(a, b, rel):
+    assert bucket_relation(a, b) == rel
+    assert (incompatibility(a, b) is None) is (rel != "differ")
+
+
+def test_one_way_note():
+    from scripts.arb_scanner import _one_way_note
+    arb = {"bucket_yes_leg": "a", "arb_type": "guaranteed", "action": "Buy Yes on Kalshi at 40.0c + Buy No on Polymarket at 55.0c"}
+    assert "one way only" in _one_way_note(arb)["action"] and "$2" in arb["action"]
+    for arb in ({"bucket_yes_leg": "a", "arb_type": "price-gap", "action": ""},
+                {"bucket_yes_leg": None, "arb_type": "guaranteed", "action": "Buy"}):
+        assert "one way" not in _one_way_note(dict(arb))["action"]

@@ -192,8 +192,10 @@ def stat_kind(title) -> str | None:
 _B_UNIT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
 # One number: optional $, signed value with thousands commas, optional % or
 # magnitude word ("m" only as a whole word, so "62 miles" is 62).
-_BN = r"\$?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(%|(?:k|m|bn?|million|billion|thousand)\b)?"
-_BN2 = r"\$?(\d[\d,]*(?:\.\d+)?)(%|(?:k|m|bn?|million|billion|thousand)\b)?"   # no spaces (dash form)
+# A degree sign may follow the number ("85° to 86°", "84-85°f").
+_DEG = r"(?:\s*°\s*[fc]?(?![a-z]))?"
+_BN = r"\$?\s*(-?\d[\d,]*(?:\.\d+)?)" + _DEG + r"\s*(%|(?:k|m|bn?|million|billion|thousand)\b)?"
+_BN2 = r"\$?(\d[\d,]*(?:\.\d+)?)" + _DEG + r"(%|(?:k|m|bn?|million|billion|thousand)\b)?"   # no spaces (dash form)
 _B_MONTH = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*$")
 _B_TWO = [
     re.compile(rf"\bbetween\s+{_BN}\s*(?:and|to|-|–)\s*{_BN}"),
@@ -296,26 +298,67 @@ def _contains(outer, inner) -> bool:
     return True
 
 
-def bucket_relation(a, b) -> str | None:
-    """'same', 'a' (a's bucket contains b's), 'b', 'differ', or None when
-    either title states no bucket."""
+# Margin buckets carry a side (2026-12-29): Kalshi "What will be the
+# popular vote margin in the 2028 presidential election? — Dem, 0 to 2%"
+# and "— GOP, 0 to 2%" both read [0, 2], but a Democratic win by 0-2 points
+# and a Republican one share only a tie. In a margin title ("margin", "win
+# ... by") a Republican-side bucket is read as negative, so the two overlap
+# only at 0 and the gate rejects the pair. A margin bucket that names no
+# side, or both, cannot be compared with one that names a side.
+_MARGIN_CTX = re.compile(r"\bmargin\b|\bwins?\b[^?—]*?\bby\b")
+_DEM_SIDE = re.compile(r"\b(?:dem|dems|democrat|democrats|democratic)\b")
+_REP_SIDE = re.compile(r"\b(?:gop|rep|reps|republican|republicans)\b")
+
+
+def _margin_side(title) -> str | None:
+    """'dem' / 'rep' for a margin title naming one side, '?' for a margin
+    title naming none or both, None for a title that is not a margin."""
+    t = str(title or "").lower()
+    if not _MARGIN_CTX.search(t):
+        return None
+    d, r = bool(_DEM_SIDE.search(t)), bool(_REP_SIDE.search(t))
+    return "dem" if d and not r else "rep" if r and not d else "?"
+
+
+def _negate(iv):
+    lo, lc, hi, hc = iv
+    return -hi + 0.0, hc, -lo + 0.0, lc          # + 0.0: no "-0" in reasons
+
+
+def _relate(a, b):
+    """(relation, a's interval, b's interval) as compared: signed for
+    margins, whole numbers for counts. relation is None when either title
+    states no bucket."""
     ra, rb = _bucket(a), _bucket(b)
     if ra is None or rb is None:
-        return None
+        return None, None, None
     (ia, ua), (ib, ub) = ra, rb
+    sa, sb = _margin_side(a), _margin_side(b)
+    if sa or sb:
+        if (sa is None) != (sb is None) or (sa != sb and "?" in (sa, sb)):
+            return "differ", ia, ib
+        ia = _negate(ia) if sa == "rep" else ia
+        ib = _negate(ib) if sb == "rep" else ib
     if not (ua or ub):
         nouns = set(_COUNT_NOUN.findall(str(a).lower())) & set(_COUNT_NOUN.findall(str(b).lower()))
         if nouns:
-            ia, ib = _whole(ia), _whole(ib)
-            if ia is None or ib is None:
-                return None
+            wa, wb = _whole(ia), _whole(ib)
+            if wa is None or wb is None:
+                return None, ia, ib
+            ia, ib = wa, wb
     if ia == ib:
-        return "same"
+        return "same", ia, ib
     if _contains(ia, ib):
-        return "a"
+        return "a", ia, ib
     if _contains(ib, ia):
-        return "b"
-    return "differ"
+        return "b", ia, ib
+    return "differ", ia, ib
+
+
+def bucket_relation(a, b) -> str | None:
+    """'same', 'a' (a's bucket contains b's), 'b', 'differ', or None when
+    either title states no bucket."""
+    return _relate(a, b)[0]
 
 
 def bucket_yes_side(a, b) -> str | None:
@@ -633,8 +676,11 @@ def incompatibility(a, b, game_date_a=None, game_date_b=None) -> str | None:
         return f"MVP {va} vs {vb}"
     # Nested buckets pass here and are held to one direction by
     # compute_arb (bucket_yes_side); see "Buckets" above.
-    if bucket_relation(a, b) == "differ":
-        return f"bucket {bucket_text(bucket(a))} vs {bucket_text(bucket(b))}"
+    rel, ia, ib = _relate(a, b)
+    if rel == "differ":
+        sides = (_margin_side(a), _margin_side(b))
+        return f"bucket {bucket_text(ia)} vs {bucket_text(ib)}" + (
+            f" (margin side {sides[0] or 'not a margin'} vs {sides[1] or 'not a margin'})" if any(sides) else "")
     ma, mb = metric_subject(a), metric_subject(b)
     if ma and mb and not (ma & mb):
         return f"metric subject {' '.join(sorted(ma))} vs {' '.join(sorted(mb))}"
