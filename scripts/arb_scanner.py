@@ -1329,6 +1329,10 @@ def run():
     # for rows that would show a basket.
     basket_rows = result["arb_type"].isin(["guaranteed", "unverified"]) & result["yes_leg"].isin(["a", "b"])
     window_bad = pd.Series(False, index=result.index)
+    # A title whose bucket its own rules text contradicts (2026-12-29): the
+    # pair was matched and directed on the title, so it is held back as
+    # "rules text differs" (criteria_warn:bucket).
+    bucket_bad = pd.Series(False, index=result.index)
     if basket_rows.any():
         try:
             from scripts import scrutiny as _scr
@@ -1374,6 +1378,11 @@ def run():
             ok, why = yes_window_contains_no(y_txt, n_txt,
                                              yes_end_fallback=_close_fallback(row, ys),
                                              no_end_fallback=_close_fallback(row, ns))
+            from utils.proposition import rules_bucket_differs as _rbd
+            for _s, _txt in ((ys, y_txt), (ns, n_txt)):
+                if _rbd(row.get(f"question_{_s}"), _txt):
+                    bucket_bad.at[idx] = True
+                    print(f"  title bucket differs from its rules text: {str(row.get(f'question_{_s}'))[:60]!a}")
             if ok and row.get("safe_yes") and row[f"platform_{ys}"] != row.get("safe_yes"):
                 ok, why = False, f"family review: only YES on {row.get('safe_yes')} is hedged"
             if not ok:
@@ -1383,6 +1392,9 @@ def run():
         result.loc[window_bad, "suspicion_reasons"] = result.loc[window_bad, "suspicion_reasons"].apply(
             lambda rs: list(rs) + ["window_mismatch"])
         result.loc[window_bad, "suspicious"] = True
+        result.loc[bucket_bad, "suspicion_reasons"] = result.loc[bucket_bad, "suspicion_reasons"].apply(
+            lambda rs: list(rs) + ["criteria_warn:bucket"])
+        result.loc[bucket_bad, "suspicious"] = True
 
     # Election resolution window (2026-09-26). Between election day and
     # swearing-in the two platforms' rules genuinely diverge: Kalshi party

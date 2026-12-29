@@ -114,8 +114,12 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
   launches, games, goals, seats, ...) and no number carries %, $ or a magnitude, both buckets
   are read as whole numbers from 0 up: "more than 9.5 wins" is "10+ wins", and "<5 launches"
   nests in "0 to 9". Whether the two venues count the same things (ties as half wins, say) is
-  the family review's question, as it is for equal strikes. Only titles are read, not the
-  bucket wording inside the rules texts. Until 2026-12-28 the gate knew only "above/below X"
+  the family review's question, as it is for equal strikes. Directions come from the titles;
+  for a basket, each title is also checked against the opening of its own rules text (both
+  venues restate the market's question there, or Kalshi its title before "If ..."):
+  `rules_bucket_differs` holds a basket back as `criteria_warn:bucket` ("rules text differs")
+  when they state different buckets (2026-12-29: all 2,529 texts behind a matched title with a
+  bucket agreed). Until 2026-12-28 the gate knew only "above/below X"
   and "between X and Y", compared them for equality (within 0.1%), and let any other form
   through unread.
 - **Election party legs go through `utils/election_shapes.py`** (identical file in
@@ -331,8 +335,8 @@ grades them REAL / MARGINAL / THIN / GONE / WRONG_PAIR at 0/1/3 pp slippage.
   - The matcher's own numeric guard (`match_fuzzy`) drops a pair whose titles share no number, so
     Kalshi "Above 69" never meets Polymarket "30 or more", and "0 to 9" never meets "<5", although
     both nest. Those baskets are simply not found; nothing wrong reaches the board.
-  - Bucket wording in the rules texts is not read, only the titles. A title that misstates its own
-    bucket would give the wrong direction (the Starship and NFL win-total rules match their titles).
+  - Only the opening of a rules text is compared with its title, not the rest of the rules (a
+    rule that redefines the count further down is the family review's to catch).
   - The only deadline kind added is the FOMC meeting. Other event-relative deadlines ("by the next
     OPEC meeting", "before the season ends") are read only where the rules text states a date.
 - **Residual risks the board does not price** (2026-11-12 review; none is a bug, all are the owner's call):

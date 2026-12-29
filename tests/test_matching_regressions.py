@@ -1546,3 +1546,41 @@ def test_one_way_note():
     for arb in ({"bucket_yes_leg": "a", "arb_type": "price-gap", "action": ""},
                 {"bucket_yes_leg": None, "arb_type": "guaranteed", "action": "Buy"}):
         assert "one way" not in _one_way_note(dict(arb))["action"]
+
+
+def test_bucket_rules_skip_proper_names():
+    # "United States" is not a count of states: 3.3 is above 3.2 and not
+    # above 3.5, so the two stay one-way instead of rounding to "4 or more".
+    assert bucket_relation("Will United States inflation be above 3.5?",
+                           "Will the United States inflation rate be above 3.2?") == "b"
+    from utils.proposition import _COUNT_NOUN, _margin_side
+    assert _COUNT_NOUN.findall("will the new york times report it 5+ times?") == ["times"]
+    assert _COUNT_NOUN.findall("will x win 5+ games at the olympic games?") == ["games"]
+    # "win ... by" is a margin only with a number after "by".
+    assert _margin_side("Will the Lakers win 50+ games by April?") is None
+    assert _margin_side("Kansas City vs Atlanta: Spread — Kansas City wins by over 5.5 points") == "?"
+    # The Democratic Republic of the Congo is not a party.
+    assert _margin_side("Will the Democratic Republic of the Congo win by 2+ goals?") == "?"
+    assert _margin_side("Will the Democratic candidate win the popular vote by 0-2%?") == "dem"
+
+
+def test_rules_text_states_the_title_bucket():
+    from utils.proposition import rules_bucket_differs
+    k_rules = ("Will 0 to 9 Starship launches reach space in 2027? If between 0 to 9 Starship launches reach "
+               "Space in 2027, then the market resolves to Yes.")
+    assert not rules_bucket_differs(_SHIP_K.format("0 to 9"), k_rules)
+    # A title put together with the wrong outcome label.
+    assert rules_bucket_differs(_SHIP_K.format("10 to 19"), k_rules)
+    # Same bucket in other words, and a count read as whole numbers.
+    assert not rules_bucket_differs("Pro Football: New England Total Wins — 10+ wins",
+                                    "Will the New England pro football team win at least 10 games this season? If ...")
+    assert not rules_bucket_differs("Will the Patriots have more than 9.5 wins?",
+                                    "Will the Patriots have 10 or more wins? This market ...")
+    # Nothing to compare: no bucket in the title, or none in the question.
+    assert not rules_bucket_differs("Will Michigan win?", k_rules)
+    assert not rules_bucket_differs(_SHIP_K.format("0 to 9"), "This market resolves on launches. 5 to 9 count.")
+    assert not rules_bucket_differs(_SHIP_K.format("0 to 9"), None)
+    # Kalshi's statement titles open "<title> If <rule>".
+    k_tt = "Pittsburgh over 20.5 points scored If Pittsburgh scores over 20.5 points in the Pittsburgh vs Tennessee game"
+    assert not rules_bucket_differs("Pittsburgh vs Tennessee: Team Total — Pittsburgh over 20.5 points", k_tt)
+    assert rules_bucket_differs("Pittsburgh vs Tennessee: Team Total — Pittsburgh over 19.5 points", k_tt)

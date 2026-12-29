@@ -220,9 +220,14 @@ _B_ONE = [
     (re.compile(rf"(?<![>≥≤])<(?!=)\s*{_BN}"), "lt"),
 ]
 _INF = float("inf")
+# Proper names that contain a count noun are not counts: "United States",
+# "New York Times", "Olympic Games".
 _COUNT_NOUN = re.compile(
-    r"\b(wins|losses|games|launches|goals|seats|times|touchdowns|medals|strikeouts|home runs"
-    r"|titles|countries|states|hurricanes|storms|tweets|posts)\b")
+    r"\b(wins|losses|launches|goals|seats|touchdowns|medals|strikeouts|home runs|titles|countries"
+    r"|hurricanes|storms|tweets|posts"
+    r"|(?<!united )states"
+    r"|(?<!york )(?<!angeles )(?<!financial )times"
+    r"|(?<!olympic )(?<!asian )(?<!commonwealth )(?<!world )(?<!american )(?<!x )games)\b")
 
 
 def _bval(num, unit, unit_default=None):
@@ -305,8 +310,11 @@ def _contains(outer, inner) -> bool:
 # ... by") a Republican-side bucket is read as negative, so the two overlap
 # only at 0 and the gate rejects the pair. A margin bucket that names no
 # side, or both, cannot be compared with one that names a side.
-_MARGIN_CTX = re.compile(r"\bmargin\b|\bwins?\b[^?—]*?\bby\b")
-_DEM_SIDE = re.compile(r"\b(?:dem|dems|democrat|democrats|democratic)\b")
+# "win ... by" counts only when a number follows "by" ("win by 0-2%",
+# "wins by over 5.5 points"), not "win 50+ games by April".
+_MARGIN_CTX = re.compile(
+    r"\bmargin\b|\bwins?\b[^?—]*?\bby\s+(?:more than |over |at least |under |less than |fewer than |up to )?\$?\d")
+_DEM_SIDE = re.compile(r"\b(?:dem|dems|democrat|democrats|democratic(?! republic))\b")
 _REP_SIDE = re.compile(r"\b(?:gop|rep|reps|republican|republicans)\b")
 
 
@@ -368,6 +376,25 @@ def bucket_yes_side(a, b) -> str | None:
     differ (the gate rejects those)."""
     r = bucket_relation(a, b)
     return r if r in ("a", "b") else None
+
+
+def rules_bucket_differs(title, rules_text) -> bool:
+    """True when a market's rules text opens with a question stating a
+    different bucket than the title the pair was matched and directed on.
+    Both venues' texts start by restating the market's own question
+    ("Will 0 to 9 Starship launches reach space in 2027? If between 0 to 9
+    ..."; Kalshi's statement titles: "Pittsburgh over 20.5 points scored If
+    ..."), so a difference means the title was put together wrong (the
+    scanner joins Kalshi's event title and outcome label) and the basket's
+    direction cannot be trusted. On 2026-12-29 every one of the 2,529 texts behind
+    a matched title with a bucket stated the same bucket. A text whose opening
+    states no bucket is not a difference."""
+    # The opening question, or Kalshi's opening statement before its "If ..."
+    # rule ("Pittsburgh over 20.5 points scored If Pittsburgh scores ...").
+    m = re.match(r"\s*([^\n?]{1,250}?)(?:\?(?=\s|$)|\s+If\s)", str(rules_text or ""))
+    if not m or bucket(title) is None:
+        return False
+    return _relate(title, m.group(1))[0] not in (None, "same")
 
 
 def bucket_text(iv) -> str:
