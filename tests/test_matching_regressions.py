@@ -515,6 +515,28 @@ def test_single_word_subject(a, b, bad):
     assert (incompatibility(a, b) is not None) == bad
 
 
+# 2026-12-28: "Michigan" paired with "Michigan State" showed 1.99% guaranteed
+# (the subject check found "Michigan" inside "Michigan State").
+@pytest.mark.parametrize("a, b, bad", [
+    ("Men's 2027 College Basketball Champion — Michigan",
+     "Will Michigan State win the 2027 NCAA Men's Basketball National Championship?", True),
+    ("Men's 2027 College Basketball Champion — Michigan St.",
+     "Will Michigan win the 2027 NCAA Men's Basketball National Championship?", True),
+    ("Men's 2027 College Basketball Champion — Michigan St.",
+     "Will Michigan State win the 2027 NCAA Men's Basketball National Championship?", False),
+    ("Men's 2027 College Basketball Champion — Michigan",
+     "Will Michigan win the 2027 NCAA Men's Basketball National Championship?", False),
+    ("College Football Champion — Ohio State",
+     "Will Ohio State win the 2026-27 College Football Playoff National Championship?", False),
+    ("College Football Champion — Penn State",
+     "Will Penn win the 2026-27 College Football Playoff National Championship?", True),
+    ("Men's 2027 College Basketball Champion — St. John's",
+     "Will St. John's win the 2027 NCAA Men's Basketball National Championship?", False),
+])
+def test_state_school(a, b, bad):
+    assert (incompatibility(a, b) is not None) == bad
+
+
 # 2026-09-26: an approval covers only the market kinds it was reviewed for,
 # and approvals about to lapse are surfaced.
 def test_series_map_market_kinds():

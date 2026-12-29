@@ -441,6 +441,34 @@ def single_subject_mismatch(a, b) -> bool:
     return False
 
 
+# "X" vs "X State" (2026-12-28): Kalshi "Men's 2027 College Basketball
+# Champion — Michigan" paired with Polymarket "Will Michigan State win the 2027
+# NCAA Men's Basketball National Championship?" and showed 1.99% guaranteed.
+# The subject check passed because "Michigan" appears inside "Michigan State",
+# and both venues list both schools. Same for Ohio / Ohio State, Iowa / Iowa
+# State, Penn / Penn State and the rest.
+_STATE_TAIL = re.compile(r"\s+(?:state|st)\.?$")
+
+
+def state_school_mismatch(a, b) -> bool:
+    """A trailing subject "X" must not meet only "X State" in the other
+    title, nor "X State" / "X St." only a bare "X"."""
+    for x, y in ((a, b), (b, a)):
+        subj = _subject(x)
+        if not subj:
+            continue
+        s = fold(subj).strip()
+        has_state = bool(_STATE_TAIL.search(s))
+        base = _STATE_TAIL.sub("", s).strip()
+        if len(base) < 3:
+            continue
+        hits = [bool(m.group(1)) for m in
+                re.finditer(rf"\b{re.escape(base)}\b(\s+(?:state|st)\b)?", fold(y))]
+        if hits and has_state not in hits:
+            return True
+    return False
+
+
 def _times(title) -> int:
     """'3+ times' / '5 or more times' -> 3 / 5; 1 when no count is stated."""
     m = re.search(r"\b(\d+)\s*(?:\+|or more)\s*times\b", fold(title))
@@ -506,6 +534,8 @@ def incompatibility(a, b, game_date_a=None, game_date_b=None) -> str | None:
         return "person differs"
     if single_subject_mismatch(a, b):
         return "subject differs"
+    if state_school_mismatch(a, b):
+        return "X vs X State"
     oa, ob = soccer_outcome(a), soccer_outcome(b)
     if oa or ob:
         if not (oa and ob) or oa[0] != ob[0]:
