@@ -84,9 +84,32 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
 - **Every fuzzy pair must pass `utils/proposition.incompatibility()`.** It is the outcome
   gate: placement (win / 2nd / top-N / finalist / qualify / playoffs), period, division,
   fixture teams and date, day vs window, "or above" vs "exactly", exact score, mention counts,
-  subject, full person name and same-city club initials. **A new fake class gets a new field
-  here** (plus a regression test), not a one-off guard. The scanner re-runs the gate on every
-  pass, so a fix applies at the next re-price.
+  numeric buckets, subject, full person name and same-city club initials. **A new fake class
+  gets a new field here** (plus a regression test), not a one-off guard. The scanner re-runs
+  the gate on every pass, so a fix applies at the next re-price.
+- **Numeric buckets have a direction** (`bucket`, `bucket_relation`, `bucket_yes_side` in
+  `utils/proposition.py`, 2026-12-28). Each title's number is read as one interval: "0 to 9",
+  "5-9", "between 3% and 5%" are closed ranges; "at least 30", "30 or more", "30+" are
+  [30, inf); "above 69", "more than 600", ">69" are (69, inf); "at most 4", "4 or fewer",
+  "up to 4" are (-inf, 4]; "below 5", "fewer than 5", "<5" are (-inf, 5). Dates, year spans
+  ("2026-27"), formations, exact scores and odds ("10 to 1") are not buckets. A YES + NO basket
+  is a hedge only when the YES leg's bucket **contains** the NO leg's, so:
+  - equal buckets: either direction;
+  - one contains the other: only YES on the containing side. `compute_arb(yes_only=)` does not
+    try the other direction at all, and the row carries `bucket_yes_leg` (`a` / `b`). Kalshi
+    "10 to 19" vs Polymarket "10-14": YES Kalshi only (YES 10-14 + NO 10-19 loses both at
+    15-19, the 16.79% the Starship family showed);
+  - overlapping in part, or not at all: different questions, the gate rejects the pair.
+
+  Endpoints count ("above $327,000" holds less than "at least $327,000"). Values compare as
+  real numbers, except that when both titles name the same count noun (`_COUNT_NOUN`: wins,
+  launches, games, goals, seats, ...) and no number carries %, $ or a magnitude, both buckets
+  are read as whole numbers from 0 up: "more than 9.5 wins" is "10+ wins", and "<5 launches"
+  nests in "0 to 9". Whether the two venues count the same things (ties as half wins, say) is
+  the family review's question, as it is for equal strikes. Only titles are read, not the
+  bucket wording inside the rules texts. Until 2026-12-28 the gate knew only "above/below X"
+  and "between X and Y", compared them for equality (within 0.1%), and let any other form
+  through unread.
 - **Election party legs go through `utils/election_shapes.py`** (identical file in
   polling-agg). It is an allowlist; Polymarket lists margin buckets, "within 5%",
   "closest race" and governor+Senate combos under every race.
@@ -108,8 +131,15 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
   date stands in for a missing end on tournament / primary / template pairs. Kalshi's
   "in <year> (ET)" with no other date reads as that calendar year (2026-12-28: an approved
   family can roll to next year's Kalshi event while Polymarket's stays on this year's; the
-  pardon family did, and showed 15% "guaranteed" on disjoint windows). A family's
-  `safe_yes` is enforced here.
+  pardon family did, and showed 15% "guaranteed" on disjoint windows). A window that closes
+  at an FOMC meeting ("the completion of the ... (FOMC) meeting for July 2027, currently
+  scheduled for July 27 to 28", "If no July meeting takes place by August 7, 2027") has an
+  earliest end (the scheduled last day, else the 1st of the month) and a latest end (the
+  fallback date, else the scheduled day, else the month's end); the YES leg is judged on its
+  earliest end and the NO leg on its latest (2026-12-28: the fallback was read as the end, which
+  would have passed YES Polymarket against Kalshi's "Before Aug 2027"). A family's `safe_yes`
+  is enforced here. The window check runs after the basket is priced, so a blocked direction is
+  downgraded to unverified rather than swapped for the other one.
 - **Stakes are proportional to price** (equal contracts on both legs). Return and profit are
   per $ staked. Never size by inverse odds: that split was backwards and lost money in the
   likely outcome.
@@ -144,7 +174,10 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
 - `status`: approved / rejected;
 - `note`: what both sides resolve on;
 - `caveat`: ties, deadlines, extra time;
-- optional `safe_yes`: the only hedged direction;
+- optional `safe_yes`: the only hedged direction, when one fits every pair in the family. A
+  family whose direction varies pair by pair needs none if the gate or the window check can
+  tell: nested buckets (Starship launches) and FOMC-meeting deadlines (Fed cut) are held to
+  their own direction pair by pair;
 - optional `review_by`, plus `on_lapse: "reject"` to retire it on that date (otherwise it
   returns to the queue);
 - optional `polymarket_market_kinds`.
@@ -283,12 +316,15 @@ grades them REAL / MARGINAL / THIN / GONE / WRONG_PAIR at 0/1/3 pp slippage.
   Polymarket but a Kalshi-determined "fair price" on Kalshi, so a game basket can return less than its cost
   (~1-2% of tennis matches). No warning or hold-back; don't re-propose.
 - **PredictIt** has no public order book, and its API can be ~5 min stale.
-- **The title gate does not read bucket forms or deadline kinds** (2026-12-28). `strike()` in
-  `utils/proposition.py` parses "above/over/more than X" and "between X and Y", not Kalshi's "10 to 19" /
-  "Above 69" against Polymarket's "5-9" / "30 or more" / "<5", nor a month-end deadline against "by the
-  July meeting". Families that depend on those (Starship launches to space, Fed cut deadlines) are
-  rejected in the series map rather than approved. A bucket parser that returned which side nests in
-  the other would let them be approved with a per-pair direction.
+- **Bucket and deadline limits** (2026-12-28, after the bucket reader and the FOMC deadline went in;
+  see §2). What they still don't do:
+  - The matcher's own numeric guard (`match_fuzzy`) drops a pair whose titles share no number, so
+    Kalshi "Above 69" never meets Polymarket "30 or more", and "0 to 9" never meets "<5", although
+    both nest. Those baskets are simply not found; nothing wrong reaches the board.
+  - Bucket wording in the rules texts is not read, only the titles. A title that misstates its own
+    bucket would give the wrong direction (the Starship and NFL win-total rules match their titles).
+  - The only deadline kind added is the FOMC meeting. Other event-relative deadlines ("by the next
+    OPEC meeting", "before the season ends") are read only where the rules text states a date.
 - **Residual risks the board does not price** (2026-11-12 review; none is a bug, all are the owner's call):
   - **Crypto touch baskets (YES Polymarket + NO Kalshi).** Kalshi settles on the CF index in dollars, Polymarket
     on Binance's USDT pair. If the index touches the strike and Binance stops short (USDT above $1, or a few

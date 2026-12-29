@@ -24,6 +24,7 @@ disagree (or None). It's a gate, not a matcher: fuzzy scoring still
 proposes candidates; this rejects any candidate whose outcome differs.
 """
 
+import math
 import re
 import unicodedata
 
@@ -152,53 +153,187 @@ def stat_kind(title) -> str | None:
     return None
 
 
-# Strike (2026-10-19): Kalshi "Lowe's comparable sales growth in Q3 - Above
+# ── Buckets: a title's number as an interval (2026-12-28) ─────────────────
+# Strikes (2026-10-19): Kalshi "Lowe's comparable sales growth in Q3 - Above
 # -2%" paired with Polymarket "Will Target Q3 comparable sales growth be
 # above 5%?" - the matcher's threshold guard missed negative numbers and
-# allowed a 0.5 difference (4.5% vs 5%). Direction + signed value + unit;
-# compared only when both titles state one.
-_STRIKE_RE = re.compile(
-    r"\b(above|over|more than|greater than|at least|below|under|less than|at most)\s+"
-    r"\$?\s*(-?\d[\d,]*\.?\d*)\s*(%|k|m|bn?|million|billion|thousand)?", re.IGNORECASE)
-_STRIKE_DIR = {"above": "gt", "over": "gt", "more than": "gt", "greater than": "gt", "at least": "gt",
-               "below": "lt", "under": "lt", "less than": "lt", "at most": "lt"}
-_STRIKE_UNIT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
+# allowed a 0.5 difference (4.5% vs 5%).
+# Ranges (2026-12-28): Kalshi "How many SpaceX Starship launches will reach
+# space in 2027? — 10 to 19" paired with Polymarket "Will 10-14 SpaceX
+# Starship launches ...?" passed the gate unread (it knew only "above/below
+# X" and "between X and Y") and showed 16.79% guaranteed: YES on 10-14 + NO
+# on 10 to 19 loses both legs at 15-19 launches.
+#
+# Every form is read as one interval: "0 to 9", "5-9", "between 3% and 5%"
+# are closed ranges; "at least 30", "30 or more", "30+", ">=30" are [30, inf);
+# "above 69", "more than 600", ">69" are (69, inf); "at most 4", "4 or fewer",
+# "up to 4" are (-inf, 4]; "below 5", "fewer than 5", "<5" are (-inf, 5).
+# Two buckets on the same quantity are a hedge only when the YES leg's
+# bucket CONTAINS the NO leg's: then whenever NO loses (the value is in its
+# bucket) YES wins. So:
+#   equal buckets            -> either direction (bucket_relation "same")
+#   one contains the other   -> only YES on the containing side ("a" / "b";
+#                               compute_arb skips the other direction)
+#   overlap in part, or none -> different questions ("differ"; the gate
+#                               rejects the pair)
+# Endpoints matter: "above $327,000" is (327000, inf) and "at least
+# $327,000" is [327000, inf), so a value of exactly $327,000 pays one and
+# not the other; the old check called them equal and allowed both
+# directions. Values are compared as real numbers, except for COUNTS: when
+# both titles name the same count noun (_COUNT_NOUN: "wins", "launches",
+# "games", ...) and no number carries %, $ or a magnitude, both buckets
+# are read as whole numbers from 0 up, so "more than 9.5 wins" is "10+
+# wins" (Kalshi "Pro Football: New England Total Wins — 10+ wins" vs
+# Polymarket "more than 9.5 wins", which counts "only played games
+# resulting in a win") and "<5 launches" nests in "0 to 9". Whether the
+# two venues count the same things (a tie as half a win, say) is the
+# family review's question, as it is for equal strikes. Compared only
+# when both titles state a bucket.
+_B_UNIT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
+# One number: optional $, signed value with thousands commas, optional % or
+# magnitude word ("m" only as a whole word, so "62 miles" is 62).
+_BN = r"\$?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(%|(?:k|m|bn?|million|billion|thousand)\b)?"
+_BN2 = r"\$?(\d[\d,]*(?:\.\d+)?)(%|(?:k|m|bn?|million|billion|thousand)\b)?"   # no spaces (dash form)
+_B_MONTH = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*$")
+_B_TWO = [
+    re.compile(rf"\bbetween\s+{_BN}\s*(?:and|to|-|–)\s*{_BN}"),
+    # "10 to 19"; not "10 to 1 odds" (reversed) or "Jan 5 to 10" (a date).
+    re.compile(rf"(?<![\w.,/-]){_BN}\s+to\s+{_BN}(?![\d.,]*\d)"),
+    # "5-9", "65-68%"; no spaces round the dash, so "2026 - 10" and the
+    # " - " title separator never read as a range, and not part of a date
+    # or formation ("2026-12-28", "4-3-3").
+    re.compile(rf"(?<![\w.,/-]){_BN2}[-–]{_BN2}(?![\d.,]*\d|[-–/]\d)"),
+]
+_B_OR = r"\s*(?:°\s*[fc]?\b)?\s*"
+_B_ONE = [
+    (re.compile(rf"\b(?:at least|no less than|not less than|a minimum of)\s+{_BN}"), "ge"),
+    (re.compile(rf"(?<![\w.,/-]){_BN}{_B_OR}(?:\+(?!\d)|or (?:more|higher|above|greater|over)\b)"), "ge"),
+    (re.compile(rf"(?:≥|>=)\s*{_BN}"), "ge"),
+    (re.compile(rf"\b(?:above|over|more than|greater than|higher than|exceeds?|exceeding)\s+{_BN}"), "gt"),
+    (re.compile(rf"(?<![<≥≤])>(?!=)\s*{_BN}"), "gt"),
+    (re.compile(rf"\b(?:at most|no more than|not more than|up to|a maximum of)\s+{_BN}"), "le"),
+    (re.compile(rf"(?<![\w.,/-]){_BN}{_B_OR}or (?:fewer|less|lower|below|under)\b"), "le"),
+    (re.compile(rf"(?:≤|<=)\s*{_BN}"), "le"),
+    (re.compile(rf"\b(?:below|under|less than|fewer than|lower than)\s+{_BN}"), "lt"),
+    (re.compile(rf"(?<![>≥≤])<(?!=)\s*{_BN}"), "lt"),
+]
+_INF = float("inf")
+_COUNT_NOUN = re.compile(
+    r"\b(wins|losses|games|launches|goals|seats|times|touchdowns|medals|strikeouts|home runs"
+    r"|titles|countries|states|hurricanes|storms|tweets|posts)\b")
 
 
-_RANGE_RE = re.compile(r"\bbetween\s+\$?\s*(-?\d[\d,]*\.?\d*)\s*%?\s*(?:and|to|-)\s+\$?\s*(-?\d[\d,]*\.?\d*)",
-                       re.IGNORECASE)
-
-
-def strike(title):
-    """(direction, value) of the first 'above/below X' phrase, ('range',
-    (lo, hi)) for 'between X and Y' brackets, else None."""
-    r = _RANGE_RE.search(str(title or ""))
-    if r:
-        try:
-            return "range", (float(r.group(1).replace(",", "")), float(r.group(2).replace(",", "")))
-        except ValueError:
-            return None
-    m = _STRIKE_RE.search(str(title or ""))
-    if not m:
-        return None
+def _bval(num, unit, unit_default=None):
     try:
-        v = float(m.group(2).replace(",", ""))
-    except ValueError:
+        v = float(num.replace(",", ""))
+    except (AttributeError, ValueError):
         return None
-    u = (m.group(3) or "").lower()
-    v *= _STRIKE_UNIT.get(u, 1)
-    return _STRIKE_DIR[m.group(1).lower()], v
+    u = (unit or unit_default or "").lower()
+    return round(v * _B_UNIT.get(u, 1), 6)
 
 
-def _strikes_differ(a, b) -> bool:
-    sa, sb = strike(a), strike(b)
-    if not sa or not sb:
+def _is_year_span(lo, hi) -> bool:
+    return all(float(x).is_integer() and 1900 <= x <= 2100 for x in (lo, hi))
+
+
+def _bucket(title):
+    """(interval, has_unit) or None; see bucket()."""
+    t = str(title or "").lower()
+    if not t or score(title) is not None:
+        return None
+    for rx in _B_TWO:
+        for m in rx.finditer(t):
+            if _B_MONTH.search(t[:m.start()]):
+                continue
+            n1, u1, n2, u2 = m.groups()
+            lo, hi = _bval(n1, u1, u2), _bval(n2, u2, u1)
+            if lo is None or hi is None or not lo < hi or _is_year_span(lo, hi):
+                continue
+            return (lo, True, hi, True), bool(u1 or u2 or "$" in m.group(0))
+    best = None
+    for rx, kind in _B_ONE:
+        m = rx.search(t)
+        if not m or (best and m.start() >= best[0]):
+            continue
+        v = _bval(m.group(1), m.group(2))
+        if v is None:
+            continue
+        iv = {"ge": (v, True, _INF, False), "gt": (v, False, _INF, False),
+              "le": (-_INF, False, v, True), "lt": (-_INF, False, v, False)}[kind]
+        best = (m.start(), (iv, bool(m.group(2) or "$" in m.group(0))))
+    return best[1] if best else None
+
+
+def bucket(title):
+    """The title's numeric outcome as (lo, lo_closed, hi, hi_closed), or
+    None when it states none. A range ("10 to 19", "5-9", "between X and Y")
+    is read before a one-sided bound; among one-sided bounds the first in
+    the title wins. Exact-score titles ("Poland wins 2-0") state no bucket."""
+    r = _bucket(title)
+    return r[0] if r else None
+
+
+def _whole(iv):
+    """A count's interval as the whole numbers it holds, from 0 up:
+    (9.5, inf) -> [10, inf), (-inf, 5) -> [0, 4]. None when it holds none."""
+    lo, lc, hi, hc = iv
+    lo = 0 if lo == -_INF else max(0, math.ceil(lo) if lc else math.floor(lo) + 1)
+    if hi != _INF:
+        hi = math.floor(hi) if hc else math.ceil(hi) - 1
+        if hi < lo:
+            return None
+        return float(lo), True, float(hi), True
+    return float(lo), True, _INF, False
+
+
+def _contains(outer, inner) -> bool:
+    olo, olc, ohi, ohc = outer
+    ilo, ilc, ihi, ihc = inner
+    if olo > ilo or (olo == ilo and ilc and not olc):
         return False
-    if sa[0] != sb[0]:
-        return True
-    if sa[0] == "range":
-        return sa[1] != sb[1]
-    return abs(sa[1] - sb[1]) > max(1e-3 * max(abs(sa[1]), abs(sb[1])), 1e-9)
+    if ohi < ihi or (ohi == ihi and ihc and not ohc):
+        return False
+    return True
+
+
+def bucket_relation(a, b) -> str | None:
+    """'same', 'a' (a's bucket contains b's), 'b', 'differ', or None when
+    either title states no bucket."""
+    ra, rb = _bucket(a), _bucket(b)
+    if ra is None or rb is None:
+        return None
+    (ia, ua), (ib, ub) = ra, rb
+    if not (ua or ub):
+        nouns = set(_COUNT_NOUN.findall(str(a).lower())) & set(_COUNT_NOUN.findall(str(b).lower()))
+        if nouns:
+            ia, ib = _whole(ia), _whole(ib)
+            if ia is None or ib is None:
+                return None
+    if ia == ib:
+        return "same"
+    if _contains(ia, ib):
+        return "a"
+    if _contains(ib, ia):
+        return "b"
+    return "differ"
+
+
+def bucket_yes_side(a, b) -> str | None:
+    """'a' or 'b' when the two buckets nest: the only side a basket may buy
+    YES on (YES on the containing bucket, NO on the contained one). None
+    when either direction is fine (equal or no buckets) and when they
+    differ (the gate rejects those)."""
+    r = bucket_relation(a, b)
+    return r if r in ("a", "b") else None
+
+
+def bucket_text(iv) -> str:
+    """'[10, 19]', '(69, inf)', '(-inf, 5)' for logs and reasons."""
+    if iv is None:
+        return "none"
+    lo, lc, hi, hc = iv
+    f = lambda x: ("inf" if x > 0 else "-inf") if abs(x) == _INF else f"{x:g}"
+    return f"{'[' if lc else '('}{f(lo)}, {f(hi)}{']' if hc else ')'}"
 
 
 # Company metric subject (2026-10-19): the same Polymarket "Target Q3
@@ -496,8 +631,10 @@ def incompatibility(a, b, game_date_a=None, game_date_b=None) -> str | None:
     va, vb = mvp_scope(a), mvp_scope(b)
     if va and vb and va != vb:
         return f"MVP {va} vs {vb}"
-    if _strikes_differ(a, b):
-        return f"strike {strike(a)} vs {strike(b)}"
+    # Nested buckets pass here and are held to one direction by
+    # compute_arb (bucket_yes_side); see "Buckets" above.
+    if bucket_relation(a, b) == "differ":
+        return f"bucket {bucket_text(bucket(a))} vs {bucket_text(bucket(b))}"
     ma, mb = metric_subject(a), metric_subject(b)
     if ma and mb and not (ma & mb):
         return f"metric subject {' '.join(sorted(ma))} vs {' '.join(sorted(mb))}"

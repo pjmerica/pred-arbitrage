@@ -87,6 +87,19 @@ def in_game_window(game_start, now, cap_hours=8):
 MIN_BASKET_CONTRACTS = 5
 
 
+def _bucket_yes(row):
+    """compute_arb's yes_only for a pair row: the side whose bucket contains
+    the other's when the two titles' buckets nest (utils.proposition).
+    None for a "[flipped]" political row, whose B title is the complement."""
+    from utils.proposition import bucket_yes_side
+    qa, qb = row.get("question_a", ""), row.get("question_b", "")
+    qa = qa if isinstance(qa, str) else ""
+    qb = qb if isinstance(qb, str) else ""
+    if qb.startswith("[flipped]"):
+        return None
+    return bucket_yes_side(qa, qb)
+
+
 def below_min_size(basket_size, minimum=MIN_BASKET_CONTRACTS):
     """True when the size fillable at the quoted prices on both legs is known
     and smaller than the smallest order worth placing."""
@@ -134,7 +147,7 @@ VERIFIED_MATCH_TYPES = {
 def compute_arb(prob_a, prob_b, fee_a, fee_b,
                 bid_a=None, ask_a=None, bid_b=None, ask_b=None,
                 no_bid_a=None, no_ask_a=None, no_bid_b=None, no_ask_b=None,
-                leg_fees=None):
+                leg_fees=None, yes_only=None):
     """
     Returns arb type, net gap, guaranteed return, and stake ratios.
 
@@ -183,6 +196,12 @@ def compute_arb(prob_a, prob_b, fee_a, fee_b,
       Direction 2: Buy YES on B + Buy NO on A → cost = ask_b + no_ask_a
     If either cost < 1 (after fees), it's a guaranteed arb. Picks the
     direction with the higher net return.
+
+    `yes_only` ('a' / 'b', from utils.proposition.bucket_yes_side) limits
+    the basket to YES on that side: the two titles' buckets nest, and only
+    YES on the containing bucket is a hedge (Kalshi "10 to 19" vs
+    Polymarket "10-14": YES 10-14 + NO 10-19 loses both at 15-19). The other
+    direction is not tried at all, so its "return" never shows (2026-12-28).
 
     See HANDOFF.md "Price semantics" for the full anti-pattern list +
     the Somaliland and Espaillat incidents that drove this design.
@@ -260,6 +279,8 @@ def compute_arb(prob_a, prob_b, fee_a, fee_b,
         "fillable_no_bid_a": round(no_bid_a, 4),
         "fillable_no_bid_b": round(no_bid_b, 4),
         "arb_uses_live_book": bool(using_real_bookprices),
+        # Set when nested buckets allow only YES on this leg ('a'/'b').
+        "bucket_yes_leg": yes_only,
         # Data-quality flags so the dashboard can hover-tip why we
         # labeled something `one-sided`.
         "yes_a_real": bool(yes_a_real),
@@ -282,6 +303,8 @@ def compute_arb(prob_a, prob_b, fee_a, fee_b,
     best_pre_fee = None        # for pre-fee (positive gross even if net negative)
     any_direction_real = False
     for pay_yes, pay_no, lab_yes, lab_no, is_real in directions:
+        if yes_only and lab_yes != ("{pa}" if yes_only == "a" else "{pb}"):
+            continue
         # Skip degenerate book states (e.g. bid >= 1 makes pay_no <= 0)
         if not (0 < pay_yes < 1 and 0 < pay_no < 1):
             continue
@@ -598,7 +621,8 @@ def run():
         fee_a = FEES.get(pa, 0.05)
         fee_b = FEES.get(pb, 0.05)
 
-        arb = compute_arb(r["implied_prob_a"], r["implied_prob_b"], fee_a, fee_b)
+        arb = compute_arb(r["implied_prob_a"], r["implied_prob_b"], fee_a, fee_b,
+                          yes_only=_bucket_yes(r))
 
         # Fill in platform names in action strings
         arb["action"] = arb["action"].replace("{pa}", pa.title()).replace("{pb}", pb.title())
@@ -913,6 +937,7 @@ def run():
                 no_bid_b=no_b_bid, no_ask_b=no_b_ask,
                 leg_fees=(row.get("platform_a"), _fee_spec(row.get("platform_a"), row.get("market_id_a")),
                           row.get("platform_b"), _fee_spec(row.get("platform_b"), row.get("market_id_b"))),
+                yes_only=_bucket_yes(row),
             )
             # 'real' = both legs priced with their platform's published fee
             # formula; 'partial-flat' = at least one leg fell back to FLAT_FALLBACK.

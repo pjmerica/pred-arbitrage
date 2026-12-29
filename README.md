@@ -36,6 +36,8 @@ Each pair includes:
 
 Only pairs matched on structured keys (same crypto strike and window, same tournament and player, same race and party) can be **Guaranteed**. Pairs matched on similar titles show as **Unverified** unless their market family has been hand-reviewed (or matches a reviewed family's rules text), as does any basket above a 25% return or on a game already in play.
 
+Two markets on the same count with different ranges (Kalshi "10 to 19 launches", Polymarket "10-14") are a hedge in one direction only: YES on the range that contains the other. The board prices only that direction, and drops a pair whose ranges overlap only in part.
+
 ## How it works
 
 Between full runs, a lightweight re-price workflow (`reprice.yml`) re-checks the order books of already-matched pairs hourly at :17 (~1,200 requests), so the board catches arbs that open and close within a few hours.

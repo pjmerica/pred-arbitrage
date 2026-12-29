@@ -22,15 +22,74 @@ _MON = {m: i for i, m in enumerate(
 _DATE = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)"
 
 
-def _d(m) -> date | None:
+def _d(m, i=1) -> date | None:
+    """The date in groups i (month), i+1 (day), i+2 (year) of match m."""
     try:
-        return date(int(m.group(3)), _MON[m.group(1)[:3]], int(m.group(2)))
+        return date(int(m.group(i + 2)), _MON[m.group(i)[:3]], int(m.group(i + 1)))
     except (ValueError, KeyError):
         return None
 
 
+# FOMC-meeting deadlines (2026-12-28). Polymarket "Fed rate cut by July
+# 2027 meeting?" counts cuts until "the completion of the Federal Open
+# Market Committee (FOMC) meeting for July 2027, currently scheduled for
+# July 27 to 28", and "If no July meeting takes place by August 7, 2027"
+# resolves No. The generic reader took that fallback as the end (Aug 7),
+# so against Kalshi "Next Fed rate cut? Before Aug 2027" (on or before
+# Jul 31) it would allow YES Polymarket: an emergency cut on Jul 30 loses
+# both legs. Such a window has an EARLIEST end (the scheduled last day,
+# else the 1st of the month) and a LATEST end (the fallback date, else the
+# scheduled day, else the month's last day); a YES leg is judged on its
+# earliest end and a NO leg on its latest (yes_window_contains_no).
+_MONTHS_RX = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_FOMC = re.compile(
+    r"\b(?:completion|conclusion|end) of the (?:federal open market committee(?:'s)?\s*(?:\(fomc\)\s*)?|fomc\s+)"
+    r"meeting (?:for|in|of|scheduled for)\s+" + _MONTHS_RX + r"\s+(20\d\d)")
+_FOMC_SCHED = re.compile(
+    r"currently scheduled for\s+" + _MONTHS_RX + r"\s+(\d{1,2})"
+    r"(?:\s*(?:to|-|–|and|through)\s*(?:" + _MONTHS_RX + r"\s+)?(\d{1,2}))?")
+_FOMC_FALLBACK = re.compile(
+    r"\bif no\s+" + _MONTHS_RX + r"\s+meeting\s+(?:takes place|is held|occurs|happens)\s+(?:by|before)\s+" + _DATE)
+
+
+def _fomc_end(t) -> tuple[date, date] | None:
+    """(earliest, latest) end of a window that closes at a named FOMC
+    meeting, or None when the text names none."""
+    m = _FOMC.search(t)
+    if not m:
+        return None
+    y, mon = int(m.group(2)), _MON[m.group(1)[:3]]
+    month_last = (date(y + (mon == 12), mon % 12 + 1, 1) - timedelta(days=1))
+    sched = None
+    s = _FOMC_SCHED.search(t, m.end())
+    if s:
+        smon = _MON[(s.group(3) or s.group(1))[:3]]
+        try:
+            sched = date(y + (smon < mon), smon, int(s.group(4) or s.group(2)))
+        except ValueError:
+            sched = None
+    fb = _FOMC_FALLBACK.search(t)
+    fb = _d(fb, 2) if fb else None          # group 1 is the meeting's month
+    earliest = sched or date(y, mon, 1)
+    latest = max(x for x in (fb, sched, None if sched else month_last) if x)
+    return earliest, max(earliest, latest)
+
+
 def window(text) -> tuple[date | None, date | None]:
-    """(start, end) of the resolution window, None where not explicit."""
+    """(start, end) of the resolution window, None where not explicit.
+    For a window that closes at an FOMC meeting, end is the EARLIEST it can
+    close; window_latest_end gives the latest."""
+    return _bounds(text)[:2]
+
+
+def window_latest_end(text) -> date | None:
+    """The latest the window can close: the same as window()'s end except
+    for an FOMC-meeting deadline, which can slip to its fallback date."""
+    return _bounds(text)[2]
+
+
+def _bounds(text) -> tuple[date | None, date | None, date | None]:
+    """(start, earliest end, latest end)."""
     t = str(text or "").lower()
     start = end = None
     # Start: "between <date> and", "starting <date>", "from <date>"
@@ -70,7 +129,13 @@ def window(text) -> tuple[date | None, date | None]:
         if len(years) == 1:
             y = int(years.pop())
             start, end = date(y, 1, 1), date(y, 12, 31)
-    return start, end
+    latest = end
+    fomc = _fomc_end(t)
+    if fomc:
+        # The generic reader's end may be the fallback ("by August 7");
+        # it can only make the latest end later, never the earliest.
+        end, latest = fomc[0], max(x for x in (fomc[1], latest) if x)
+    return start, end, latest
 
 
 def yes_window_contains_no(yes_text, no_text, slack_days=1,
@@ -85,8 +150,8 @@ def yes_window_contains_no(yes_text, no_text, slack_days=1,
     if no nominee by Nov 3, 2026, and the May 16 primary was still
     unresolved in late September — YES Polymarket + NO Kalshi loses both
     legs if the nominee is named after Nov 3)."""
-    ys, ye = window(yes_text)
-    ns, ne = window(no_text)
+    ys, ye, _ = _bounds(yes_text)
+    ns, _, ne = _bounds(no_text)
     ye = ye or yes_end_fallback
     ne = ne or no_end_fallback
     slack = timedelta(days=slack_days)

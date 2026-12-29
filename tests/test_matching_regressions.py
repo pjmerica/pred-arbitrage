@@ -1174,8 +1174,13 @@ def test_comparable_sales_strike_and_company():
     companies and other strikes, including negative ones (2026-10-19)."""
     p = "Will Target Q3 comparable sales growth be above 5%?"
     assert incompatibility("Target comparable sales growth in Q3 — Above 5%", p) is None
-    assert incompatibility("Target comparable sales growth in Q3 — Above 4.5%", p) is not None
-    assert incompatibility("Target comparable sales growth in Q3 — Above 5.5%", p) is not None
+    # A different strike on the same company nests (2026-12-28): it used to
+    # be rejected outright; now it pairs, but only YES on the lower strike
+    # is a hedge, and compute_arb tries only that direction.
+    from utils.proposition import bucket_yes_side
+    k45, k55 = "Target comparable sales growth in Q3 — Above 4.5%", "Target comparable sales growth in Q3 — Above 5.5%"
+    assert incompatibility(k45, p) is None and bucket_yes_side(k45, p) == "a"
+    assert incompatibility(k55, p) is None and bucket_yes_side(k55, p) == "b"
     assert incompatibility("Lowe's comparable sales growth in Q3 — Above -2%", p) is not None
     assert incompatibility("Ulta comparable sales in Q3 — Above 5%", p) is not None
     assert incompatibility("Victoria's Secret comparable sales growth in Q3 — Above 5%", p) is not None
@@ -1381,3 +1386,127 @@ def test_rejected_family_is_no_template_reference():
     rejected = {f"{f['kalshi_series']} | {f['polymarket_event_slug_regex']}" for f in load() if f.get("status") == "rejected"}
     assert greek in rejected
     assert greek not in {r["family"] for r in load_template_refs([refs_path], withdrawn=rejected)}
+
+
+# ── buckets: which side's range contains the other's (2026-12-28) ──────────
+
+from utils.proposition import bucket, bucket_relation, bucket_yes_side
+
+_SHIP_K = "How many SpaceX Starship launches will reach space in 2027? — {}"
+_SHIP_P = "Will {} SpaceX Starship launches successfully reach Space in 2027?"
+
+
+@pytest.mark.parametrize("title,iv", [
+    (_SHIP_K.format("10 to 19"), (10, True, 19, True)),
+    (_SHIP_P.format("5-9"), (5, True, 9, True)),
+    (_SHIP_P.format("30 or more"), (30, True, float("inf"), False)),
+    (_SHIP_P.format("30+"), (30, True, float("inf"), False)),
+    (_SHIP_K.format("Above 69"), (69, False, float("inf"), False)),
+    (_SHIP_P.format("<5"), (-float("inf"), False, 5, False)),
+    ("Will 4 or fewer seats flip?", (-float("inf"), False, 4, True)),
+    ("Will the high in NYC be 57° or below?", (-float("inf"), False, 57, True)),
+    ("Will inflation be between 3% and 3.5%?", (3, True, 3.5, True)),
+    ("Will Tesla deliver 400k-450k vehicles in Q4?", (400000, True, 450000, True)),
+    ("Bitcoin above $150,000 on Dec 31?", (150000, False, float("inf"), False)),
+    ("Will Bitcoin be above $150k on December 31?", (150000, False, float("inf"), False)),
+    ("Lowe's comparable sales growth in Q3 — Above -2%", (-2, False, float("inf"), False)),
+    # Not buckets: dates, year spans, formations, scores, odds, model names.
+    ("Will it happen January 5 to 10?", None),
+    ("2026-27 Premier League winner", None),
+    ("Will the 2026-2027 season start on time?", None),
+    ("Will X happen on 2026-12-28?", None),
+    ("Will they play a 4-3-3?", None),
+    ("Poland vs Bosnia and Herzegovina: Correct Score — Poland wins 2-0", None),
+    ("Will X win 10 to 1?", None),
+    ("Will GPT-5 launch this year?", None),
+    ("How high will Bitcoin get in 2026? - Above $200,000", (200000, False, float("inf"), False)),
+])
+def test_bucket_forms(title, iv):
+    assert bucket(title) == iv
+
+
+@pytest.mark.parametrize("k,p,rel", [
+    # The pairs the matcher made (the family showed 16.79%): Kalshi's
+    # 10-wide bucket contains Polymarket's 5-wide one, so YES Kalshi only.
+    ("0 to 9", "5-9", "a"), ("10 to 19", "10-14", "a"), ("10 to 19", "15-19", "a"),
+    ("20 to 29", "20-24", "a"), ("20 to 29", "25-29", "a"),
+    # Above 30 the nesting flips: Polymarket's open bucket holds Kalshi's.
+    ("30 to 34", "30 or more", "b"), ("Above 69", "30 or more", "b"),
+    # A count from 0 up: "<5 launches" is 0-4, inside "0 to 9".
+    ("0 to 9", "<5", "a"),
+    # Overlapping in part, or not at all: different questions.
+    ("10 to 19", "5-9", "differ"), ("0 to 9", "9-14", "differ"), ("10 to 19", "15-24", "differ"),
+])
+def test_starship_buckets(k, p, rel):
+    a, b = _SHIP_K.format(k), _SHIP_P.format(p)
+    assert bucket_relation(a, b) == rel
+    assert (incompatibility(a, b) is None) is (rel != "differ")
+    assert bucket_yes_side(a, b) == (rel if rel in ("a", "b") else None)
+
+
+def test_count_buckets_compare_whole_numbers():
+    # Polymarket counts "only played games resulting in a win": more than
+    # 9.5 wins is 10+ wins, so both directions stay open (they did before).
+    k = "Pro Football: New England Total Wins — 10+ wins"
+    p = "Will the New England Patriots have more than 9.5 wins during the 2026 NFL season?"
+    assert bucket_relation(k, p) == "same" and bucket_yes_side(k, p) is None
+    # No shared count noun, or a unit: real numbers, endpoints matter.
+    k = "Chicago, IL home values in December — Above $327,000"
+    p = "Will the median home value in the Chicago Metro be at least $327,000?"
+    assert bucket_relation(k, p) == "b"
+    assert bucket_relation("Will Bitcoin be above 4.5?", "Will Bitcoin be at least 5?") == "a"
+    assert bucket_relation("Will MLB play more than 600 games?", "Will more than 600 games be played?") == "same"
+    assert bucket_relation("Will Trump say ICE 3+ times?", "What will Trump say? — ICE") is None
+
+
+def test_compute_arb_yes_only():
+    # Cheap YES on B + cheap NO on A is the better basket, but with nested
+    # buckets only YES on A is a hedge: that direction alone is tried.
+    q = dict(bid_a=0.80, ask_a=0.81, bid_b=0.10, ask_b=0.12,
+             no_bid_a=0.18, no_ask_a=0.19, no_bid_b=0.88, no_ask_b=0.90)
+    assert compute_arb(0.8, 0.1, 0.02, 0.02, **q)["yes_leg"] == "b"
+    r = compute_arb(0.8, 0.1, 0.02, 0.02, yes_only="a", **q)
+    assert r["yes_leg"] is None and r["arb_type"] == "price-gap" and r["bucket_yes_leg"] == "a"
+    r = compute_arb(0.8, 0.1, 0.02, 0.02, yes_only="b", **q)
+    assert r["yes_leg"] == "b" and r["arb_type"] == "guaranteed"
+
+
+def test_scanner_bucket_side_skips_flipped_rows():
+    from scripts.arb_scanner import _bucket_yes
+    row = {"question_a": _SHIP_K.format("10 to 19"), "question_b": _SHIP_P.format("10-14")}
+    assert _bucket_yes(row) == "a"
+    assert _bucket_yes({**row, "question_b": "[flipped] " + row["question_b"]}) is None
+    assert _bucket_yes({"question_a": float("nan"), "question_b": None}) is None
+
+
+# ── FOMC-meeting deadlines (2026-12-28) ────────────────────────────────────
+
+KALSHI_FEDCUT = ("Will the Federal Reserve cut rates by {d}? If the Federal Open Market Committee announces a reduction in "
+                 "the target range for the federal funds rate at least once after market Issuance and on or before {d}, "
+                 "then the market resolves to Yes. The announcement date controls, regardless of when the reduction takes effect.")
+POLY_FEDCUT = ("Fed rate cut by July 2027 meeting? This market will resolve to \"Yes\" if the upper bound of the target "
+               "federal funds rate is decreased at any point between December 16, 2025 and the completion of the Federal "
+               "Open Market Committee (FOMC) meeting for July 2027, currently scheduled for July 27 to 28. Otherwise, this "
+               "market will resolve to \"No\".\n\nIf no July meeting takes place by August 7, 2027, 11:59 PM ET, and no "
+               "qualifying rate cut has been announced, this market will resolve to \"No\".")
+
+
+def test_fomc_meeting_window():
+    from datetime import date
+    from utils.rules_window import window_latest_end
+    # Closes at the scheduled meeting, can slip to the fallback date.
+    assert window(POLY_FEDCUT) == (date(2025, 12, 16), date(2027, 7, 28))
+    assert window_latest_end(POLY_FEDCUT) == date(2027, 8, 7)
+    jun, jul = KALSHI_FEDCUT.format(d="June 30, 2027"), KALSHI_FEDCUT.format(d="July 31, 2027")
+    assert window(jun) == (None, date(2027, 6, 30)) and window_latest_end(jun) == date(2027, 6, 30)
+    # Kalshi "Before July 2027" (Jun 30): only YES Polymarket is a hedge.
+    assert yes_window_contains_no(POLY_FEDCUT, jun)[0]
+    assert not yes_window_contains_no(jun, POLY_FEDCUT)[0]
+    # Kalshi "Before Aug 2027" (Jul 31): neither. A Jul 30 emergency cut
+    # loses YES Polymarket + NO Kalshi; a meeting moved into August loses
+    # YES Kalshi + NO Polymarket.
+    assert not yes_window_contains_no(POLY_FEDCUT, jul)[0]
+    assert not yes_window_contains_no(jul, POLY_FEDCUT)[0]
+    # No schedule and no fallback: anywhere in the named month.
+    bare = "decreased between December 16, 2025 and the completion of the FOMC meeting for September 2027."
+    assert window(bare)[1] == date(2027, 9, 1) and window_latest_end(bare) == date(2027, 9, 30)

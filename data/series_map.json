@@ -2835,15 +2835,15 @@
   {
    "kalshi_series": "KXFEDCUT",
    "polymarket_event_slug_regex": "^fed-rate-cut-by-",
-   "status": "rejected",
-   "note": "Kalshi: a cut ANNOUNCED after issuance and by a month-end deadline (this pair: Jun 30, 2027). Polymarket: the upper bound lowered between Dec 16, 2025 and the end of a named FOMC meeting (Jul 27-28, 2027). The deadlines never coincide and the title gate does not compare them ('Before Aug 2027' vs 'by July 2027 meeting' passes), so one family-level direction would be wrong for some pairings.",
+   "status": "approved",
+   "note": "Kalshi: a cut ANNOUNCED after issuance and on or before a month-end deadline ('Before July 2027' = on or before Jun 30, 2027; the announcement date controls; unscheduled announcements count). Polymarket: the upper bound lowered between Dec 16, 2025 and the completion of a named FOMC meeting ('currently scheduled for July 27 to 28'), or No if that meeting has not taken place by a fallback date (Aug 7); emergency cuts count. The deadlines never coincide, so each pair is a hedge only with YES on the later one, and no family-level safe_yes fits every pairing. The window check reads the meeting deadline since 2026-12-28 (utils/rules_window: earliest end = the scheduled last day, latest = the fallback; a YES leg is judged on its earliest end, a NO leg on its latest), so it holds each pair to its own direction: 'Before July 2027' vs 'by July 2027 meeting' is YES Polymarket only, and a Kalshi month-end inside the meeting's possible span ('Before Aug 2027' vs the July meeting) allows neither. Rejected earlier on 2026-12-28 because the window check read the fallback (Aug 7) as the end; approved the same day once it could read the meeting.",
    "rules_read": "2026-12-28"
   },
   {
    "kalshi_series": "KXSTARSHIPSPACE",
    "polymarket_event_slug_regex": "^how-many-spacex-starship-launches-reach-space-in-2027",
-   "status": "rejected",
-   "note": "Same count (Starship launches reaching 62 miles in 2027), different buckets: Kalshi 0-9, 10-19, 20-29, then 5-wide to 'Above 69'; Polymarket <5, 5-9, ... 25-29, '30 or more'. A pair nests one way below 30 and the other way above it, and the title gate does not read these bucket forms ('10 to 19' vs '5-9' passes), so no family-level direction is safe. Showed 16.79%.",
+   "status": "approved",
+   "note": "Same count: Starship launches reaching 62 miles above sea level in 2027 (Kalshi: maximum altitude at least 62 miles; Polymarket: taking off and reaching 62 miles, a later anomaly does not matter; Jan 1 - Dec 31, 2027 ET). Different buckets: Kalshi 0-9, 10-19, 20-29, then 5-wide to 'Above 69'; Polymarket <5, 5-9, ... 25-29, '30 or more'. A pair is a hedge only with YES on the bucket that CONTAINS the other: YES Kalshi below 30 (YES on Polymarket 10-14 + NO on Kalshi 10-19 loses both at 15-19), YES Polymarket from 30 up, and buckets that overlap only in part are different questions. The title gate reads both bucket forms since 2026-12-28 (utils/proposition.bucket_relation) and compute_arb tries only the containing side's YES, so no family-level safe_yes. Rejected earlier on 2026-12-28 (it showed 16.79%, the narrower-bucket direction) because the gate could not read '10 to 19' vs '10-14'; approved the same day once it could.",
    "rules_read": "2026-12-28"
   },
   {
