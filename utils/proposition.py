@@ -427,6 +427,43 @@ def metric_subject(title) -> set | None:
     return words or None
 
 
+# US places (2026-12-28). Once nested buckets passed this gate, the fuzzy
+# matcher paired "New Mexico home values in December — Above $313,000" (and
+# New Jersey, Minnesota, Memphis) with "Will the median home value in NYC be
+# at least $510,000". Two titles that both name a US state or big city must
+# share one. A title naming none, or only a place this list lacks ("LA",
+# "OKC", "Brooklyn"), is not compared, and a state and its city of the same
+# name are one place (New York, Washington), so the check only ever drops
+# titles about plainly different places. Longest name first: "West
+# Virginia" is not Virginia, "Kansas City" is not Kansas.
+_US_STATES = (
+    "alabama alaska arizona arkansas california colorado connecticut delaware florida georgia"
+    " hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts"
+    " michigan minnesota mississippi missouri montana nebraska nevada ohio oklahoma oregon"
+    " pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming").split() + [
+    "new hampshire", "new jersey", "new mexico", "new york", "north carolina", "north dakota",
+    "rhode island", "south carolina", "south dakota", "west virginia"]
+_US_CITIES = [
+    "atlanta", "austin", "baltimore", "boston", "charlotte", "chicago", "cincinnati", "cleveland",
+    "dallas", "denver", "detroit", "houston", "indianapolis", "jacksonville", "kansas city",
+    "las vegas", "los angeles", "memphis", "miami", "milwaukee", "minneapolis", "nashville",
+    "new orleans", "oklahoma city", "orlando", "philadelphia", "phoenix", "pittsburgh", "portland",
+    "sacramento", "salt lake city", "san antonio", "san diego", "san francisco", "san jose",
+    "seattle", "st louis", "tampa"]
+_PLACE_ALIAS = {"nyc": "new york", "new york city": "new york", "dc": "washington",
+                "washington dc": "washington", "saint louis": "st louis", "tampa bay": "tampa",
+                "philly": "philadelphia"}
+_PLACE_RE = re.compile(r"(?<![a-z])(" + "|".join(
+    re.escape(n) for n in sorted(set(_US_STATES + _US_CITIES) | set(_PLACE_ALIAS), key=len, reverse=True)
+) + r")(?![a-z])")
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def us_places(title) -> frozenset:
+    t = re.sub(r"[^a-z ]+", " ", fold(title).replace(".", ""))
+    return frozenset(_PLACE_ALIAS.get(m, m) for m in _PLACE_RE.findall(re.sub(r"\s+", " ", t)))
+
+
 def _bound(title) -> str | None:
     t = fold(title)
     if re.search(r"\bor (?:above|higher|more|greater|stronger)\b|\bat least\b", t):
@@ -713,6 +750,9 @@ def incompatibility(a, b, game_date_a=None, game_date_b=None) -> str | None:
     ma, mb = metric_subject(a), metric_subject(b)
     if ma and mb and not (ma & mb):
         return f"metric subject {' '.join(sorted(ma))} vs {' '.join(sorted(mb))}"
+    la, lb = us_places(a), us_places(b)
+    if la and lb and not (la & lb):
+        return f"place {' / '.join(sorted(la))} vs {' / '.join(sorted(lb))}"
     # Storm category ("any Category 5 hurricane in the US" vs "a hurricane
     # in Hawaii") — one-sided counts as a mismatch.
     ca, cb = _category(a), _category(b)

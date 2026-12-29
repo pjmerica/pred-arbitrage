@@ -84,9 +84,16 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
 - **Every fuzzy pair must pass `utils/proposition.incompatibility()`.** It is the outcome
   gate: placement (win / 2nd / top-N / finalist / qualify / playoffs), period, division,
   fixture teams and date, day vs window, "or above" vs "exactly", exact score, mention counts,
-  numeric buckets, subject, full person name and same-city club initials. **A new fake class
+  numeric buckets, US places, subject, full person name and same-city club initials. **A new fake class
   gets a new field here** (plus a regression test), not a one-off guard. The scanner re-runs
   the gate on every pass, so a fix applies at the next re-price.
+- **US places** (`us_places`, in the gate since 2026-12-28): two titles that both name a US state or
+  big city must share one, so "New Mexico home values" no longer meets "median home value in NYC"
+  even at the same strike. A title naming no place, or only one the list lacks ("LA", "OKC"), is not
+  compared, and a state and its same-named city count as one (New York, Washington). Over 10,554
+  matched pairs (1,170 naming a place on both sides) it rejected only the 8 wrong home-value pairs. Person names that are
+  also places (Sam Houston, Wellington Phoenix, Austin Millz) can't trip it alone: both titles about
+  one subject carry the name, and any shared place passes.
 - **Numeric buckets have a direction** (`bucket`, `bucket_relation`, `bucket_yes_side` in
   `utils/proposition.py`, 2026-12-28). Each title's number is read as one interval: "0 to 9",
   "5-9", "between 3% and 5%" are closed ranges; "at least 30", "30 or more", "30+" are
@@ -339,6 +346,9 @@ grades them REAL / MARGINAL / THIN / GONE / WRONG_PAIR at 0/1/3 pp slippage.
   - The matcher's own numeric guard (`match_fuzzy`) drops a pair whose titles share no number, so
     Kalshi "Above 69" never meets Polymarket "30 or more", and "0 to 9" never meets "<5", although
     both nest. Those baskets are simply not found; nothing wrong reaches the board.
+    The guard reads a thousands separator as part of its number (`_guard_numbers`): split, "$313,000"
+    and "$510,000" shared a "000", and once nested buckets passed the gate the matcher paired New
+    Mexico, New Jersey, Minnesota and Memphis home values with NYC's (2026-12-28 refresh).
   - Only the opening of a rules text is compared with its title, not the rest of the rules (a
     rule that redefines the count further down is the family review's to catch).
   - The only deadline kind added is the FOMC meeting. Other event-relative deadlines ("by the next

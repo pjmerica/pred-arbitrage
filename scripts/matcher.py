@@ -449,6 +449,19 @@ def normalize_category(c: str) -> str:
     return CATEGORY_GROUPS.get(c.strip().lower(), "other")
 
 
+# The numbers a fuzzy pair must share (after dates and years are dropped).
+# A thousands separator joins its digits: "$313,000" is 313000, not "313"
+# and "000". Split, every price in the thousands "shared" a 000, and once
+# the outcome gate let nested buckets through (2026-12-28) the matcher paired
+# "New Mexico home values ... Above $313,000" with "Will the median home
+# value in NYC be at least $510,000". Anything else reads as before.
+_GUARD_NUM = re.compile(r"(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)\.?\d*[%MK]?")
+
+
+def _guard_numbers(text: str) -> set:
+    return {n.replace(",", "") for n in _GUARD_NUM.findall(text)}
+
+
 def match_fuzzy(dfs: dict) -> pd.DataFrame:
     """Fuzzy-match non-political markets across platform pairs.
 
@@ -618,8 +631,8 @@ def match_fuzzy(dfs: dict) -> pd.DataFrame:
                         clean_a = re.sub(date_re, "", q_a, flags=re.IGNORECASE)
                         clean_b = re.sub(date_re, "", q_b, flags=re.IGNORECASE)
 
-                        nums_a = set(re.findall(r"\d+\.?\d*[%MK]?", clean_a))
-                        nums_b = set(re.findall(r"\d+\.?\d*[%MK]?", clean_b))
+                        nums_a = _guard_numbers(clean_a)
+                        nums_b = _guard_numbers(clean_b)
                         nums_a = {n for n in nums_a if n not in years_a and not re.match(r"^20\d{2}$", n)}
                         nums_b = {n for n in nums_b if n not in years_b and not re.match(r"^20\d{2}$", n)}
                         if nums_a and nums_b and not nums_a.intersection(nums_b):

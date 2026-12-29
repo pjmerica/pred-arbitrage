@@ -1584,3 +1584,40 @@ def test_rules_text_states_the_title_bucket():
     k_tt = "Pittsburgh over 20.5 points scored If Pittsburgh scores over 20.5 points in the Pittsburgh vs Tennessee game"
     assert not rules_bucket_differs("Pittsburgh vs Tennessee: Team Total — Pittsburgh over 20.5 points", k_tt)
     assert rules_bucket_differs("Pittsburgh vs Tennessee: Team Total — Pittsburgh over 19.5 points", k_tt)
+
+
+# 2026-12-28: once nested buckets passed the gate, the fuzzy matcher paired
+# "New Mexico home values ... Above $313,000" (and New Jersey, Minnesota,
+# Memphis) with "Will the median home value in NYC be at least $510,000".
+_NYC = "Will the median home value in NYC be at least $510,000 on December 31?"
+
+
+def test_places_must_agree():
+    from utils.proposition import us_places
+    assert incompatibility("New Mexico home values in December — Above $313,000", _NYC) \
+        == "place new mexico vs new york"
+    assert incompatibility("Memphis, TN home values in December — Above $150,000", _NYC)
+    # Same place, other words: NYC, New York, New York City are one.
+    assert incompatibility("New York home values in December — Above $510,000", _NYC) is None
+    assert us_places("Highest temperature in New York City?") == us_places("NYC high temp")
+    assert us_places("Washington, D.C.") == us_places("Washington Commanders") == {"washington"}
+    assert us_places("Tampa Bay Buccaneers") == us_places("Tampa") == {"tampa"}
+    # Longest name first.
+    assert us_places("Kansas City Chiefs") == {"kansas city"}
+    assert us_places("West Virginia") == {"west virginia"}
+    assert incompatibility("Kansas City Chiefs to win", "Kansas Jayhawks to win").startswith("place")
+    # One title naming no place, or a place the list lacks, is not compared.
+    assert incompatibility("Home values in December — Above $510,000", _NYC) is None
+    assert us_places("LA Rams") == frozenset()
+    # Any shared place is enough: a game names both teams' cities.
+    assert incompatibility("Boston vs Chicago — Boston", "Will the Boston Celtics win on 2027-01-05?") is None
+
+
+def test_matcher_number_guard_joins_thousands():
+    from scripts.matcher import _guard_numbers
+    assert _guard_numbers("Above $313,000") == {"313000"}
+    assert not _guard_numbers("Above $313,000") & _guard_numbers("at least $510,000")
+    assert _guard_numbers("$1,234,567.89 or 4.5%") == {"1234567.89", "4.5%"}
+    # Not a thousands group: read as separate numbers, as before.
+    assert _guard_numbers("12,34") == {"12", "34"}
+    assert _guard_numbers("5, 6 or 7") == {"5", "6", "7"}
