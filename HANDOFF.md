@@ -283,6 +283,12 @@ grades them REAL / MARGINAL / THIN / GONE / WRONG_PAIR at 0/1/3 pp slippage.
   Polymarket but a Kalshi-determined "fair price" on Kalshi, so a game basket can return less than its cost
   (~1-2% of tennis matches). No warning or hold-back; don't re-propose.
 - **PredictIt** has no public order book, and its API can be ~5 min stale.
+- **The title gate does not read bucket forms or deadline kinds** (2026-12-28). `strike()` in
+  `utils/proposition.py` parses "above/over/more than X" and "between X and Y", not Kalshi's "10 to 19" /
+  "Above 69" against Polymarket's "5-9" / "30 or more" / "<5", nor a month-end deadline against "by the
+  July meeting". Families that depend on those (Starship launches to space, Fed cut deadlines) are
+  rejected in the series map rather than approved. A bucket parser that returned which side nests in
+  the other would let them be approved with a per-pair direction.
 - **Residual risks the board does not price** (2026-11-12 review; none is a bug, all are the owner's call):
   - **Crypto touch baskets (YES Polymarket + NO Kalshi).** Kalshi settles on the CF index in dollars, Polymarket
     on Binance's USDT pair. If the index touches the strike and Binance stops short (USDT above $1, or a few

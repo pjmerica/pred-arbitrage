@@ -685,10 +685,11 @@
    "polymarket_event_slug_regex": "^epl-.+-\\d{4}-\\d{2}-\\d{2}",
    "status": "approved",
    "rules_read": "2026-10-10",
-   "note": "Both: first goal credited to the team (own goals to the team awarded) within the match. Kalshi counts extra time, Polymarket 90 min + stoppage only, but domestic LEAGUE matches never go to extra time, so they agree. Home/away only ('neither' is a separate Polymarket outcome, not reviewed). Premier League.",
+   "note": "Both: first goal credited to the team (own goals to the team awarded) within the match. Kalshi counts extra time, Polymarket 90 min + stoppage only, but domestic LEAGUE matches never go to extra time, so they agree. Premier League. 2026-12-28: 'No Goal' (Kalshi) = 'Neither' (Polymarket) added: no goal in the match on both, and the abandonment rules agree (a settled outcome stands, otherwise the last fair price).",
    "polymarket_market_kinds": [
     "first-to-score-away",
-    "first-to-score-home"
+    "first-to-score-home",
+    "first-to-score-neither"
    ]
   },
   {
@@ -2795,6 +2796,488 @@
    "status": "rejected",
    "note": "Kalshi: the most PICKED champion at Worlds 2026, a tie splitting $1 between the tied champions. Polymarket: the champion PLAYED in the most completed games (remakes and forfeits excluded), a tie broken by win rate, then bans, then name. Pick counts tie often, and then the two pay differently in both directions; picked and played can also differ.",
    "rules_read": "2026-11-12"
+  },
+  {
+   "kalshi_series": "KX1SONG",
+   "polymarket_event_slug_regex": "^which-artists-will-have-a-billboard-1-song-this-year",
+   "status": "rejected",
+   "note": "Kalshi: a #1 on the Hot 100 in 2027 (charts up to the Dec 25, 2027 issue), features included. Polymarket: a #1 as a PRIMARY artist on charts whose data weeks fall inside 2026 (features excluded). Different years, and in the same year the chart windows and the feature rule would still differ. Showed 19.54%.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCHIHOME",
+   "polymarket_event_slug_regex": "^what-will-the-median-home-value-in-chicago-metro-be-on-december-31",
+   "status": "rejected",
+   "note": "Kalshi: the Zillow Home Value Index for single-family homes in Chicago city (region 17426), December 2026. Polymarket: Parcl Labs' price per square foot for all property types in the Chicago METRO, times 1,500, on Dec 31. Different indexes of different areas. Showed 16.75%.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXAIHALT",
+   "polymarket_event_slug_regex": "^[a-z0-9-]*achieved-agi",
+   "status": "rejected",
+   "note": "Kalshi: the lab announces a HALT to training a model. Polymarket: the lab announces it has ACHIEVED AGI. Unrelated questions paired by title. Showed 4.91%.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXNLPROVINCIAL",
+   "polymarket_event_slug_regex": "^netherlands-provincial-election-winner",
+   "status": "rejected",
+   "note": "Kalshi: most VOTES summed over the twelve Provincial States elections (a joint list counts for the party named first). Polymarket: most SEATS across the twelve councils (a joint list counts for the listed party that held the most seats). Votes per seat differ by province, so the two leaders can differ.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXISRAELPOLICE",
+   "polymarket_event_slug_regex": "^next-israel-police-commissioner",
+   "status": "rejected",
+   "note": "Kalshi: the first person the Cabinet officially APPOINTS to succeed Danny Levy (an announcement is enough), before Jan 1, 2029. Polymarket: the next commissioner who ASSUMES office for a new term by Dec 31, 2027 (an announced future appointment does not count; an extension or reappointment of Levi resolves to Levi). Different events and windows, and an appointment frozen by a court could pay neither leg.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXFEDCUT",
+   "polymarket_event_slug_regex": "^fed-rate-cut-by-",
+   "status": "rejected",
+   "note": "Kalshi: a cut ANNOUNCED after issuance and by a month-end deadline (this pair: Jun 30, 2027). Polymarket: the upper bound lowered between Dec 16, 2025 and the end of a named FOMC meeting (Jul 27-28, 2027). The deadlines never coincide and the title gate does not compare them ('Before Aug 2027' vs 'by July 2027 meeting' passes), so one family-level direction would be wrong for some pairings.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSTARSHIPSPACE",
+   "polymarket_event_slug_regex": "^how-many-spacex-starship-launches-reach-space-in-2027",
+   "status": "rejected",
+   "note": "Same count (Starship launches reaching 62 miles in 2027), different buckets: Kalshi 0-9, 10-19, 20-29, then 5-wide to 'Above 69'; Polymarket <5, 5-9, ... 25-29, '30 or more'. A pair nests one way below 30 and the other way above it, and the title gate does not read these bucket forms ('10 to 19' vs '5-9' passes), so no family-level direction is safe. Showed 16.79%.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSENATENOM",
+   "polymarket_event_slug_regex": "^2028-(?:(?:new-hampshire|tennessee|indiana|arizona|pennsylvania|south-dakota|georgia|new-york|ohio|kentucky|nevada)-senate-republican|(?:utah|florida|north-carolina|wisconsin)-senate-democratic)-primary-winner$",
+   "status": "approved",
+   "note": "Both: winner of the party's nomination for the state's 2028 US Senate race (Kalshi names the seat, Class III; Tennessee's Class I special, which Polymarket also names). Where the state holds a runoff (GA, NC, SD) its winner is the nominee on both. Reviewed for these fifteen state-party events only.",
+   "caveat": "Polymarket Other if no nominee is announced by Nov 7, 2028; Kalshi closes that morning. Kalshi may settle early on a consensus media projection, Polymarket on the state party's first official announcement: a recount that reversed a call would split them.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSENATEPAD",
+   "polymarket_event_slug_regex": "^2028-pennsylvania-senate-democratic-primary-winner$",
+   "status": "approved",
+   "note": "Both: winner of the Democratic nomination for Pennsylvania's 2028 US Senate race (Class III); primary Apr 25, 2028.",
+   "caveat": "Polymarket Other if no nominee is announced by Nov 7, 2028; Kalshi open to Nov 2029.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSENATENYD",
+   "polymarket_event_slug_regex": "^2028-new-york-senate-democratic-primary-winner$",
+   "status": "approved",
+   "note": "Both: winner of the Democratic nomination for New York's 2028 US Senate race (Class III); primary Jun 27, 2028.",
+   "caveat": "Polymarket Other if no nominee is announced by Nov 7, 2028; Kalshi open to Nov 2029.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSENATEIAR",
+   "polymarket_event_slug_regex": "^2028-iowa-senate-republican-primary-winner$",
+   "status": "approved",
+   "note": "Both: winner of the Republican nomination for Iowa's 2028 US Senate race (Class III). Kalshi spells out that the state convention's pick counts if no one reaches 35% in the Jun 6 primary; that pick is the nominee Polymarket resolves on too.",
+   "caveat": "Polymarket Other if no nominee is announced by Nov 7, 2028; Kalshi open to Nov 2029. Kalshi may settle early on a consensus media projection, Polymarket on the state party's first official announcement: a recount that reversed a call would split them.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXGOVNOM",
+   "polymarket_event_slug_regex": "^(?:2028-(?:north-carolina|indiana|west-virginia)-governor-republican-primary-winner|2027-mississippi-governor-(?:democratic|republican)-nominee)$",
+   "status": "approved",
+   "note": "Both: winner of the party's nomination for governor (2028: North Carolina, Indiana, West Virginia Republicans; 2027: Mississippi, both parties). A runoff (NC May 16, 2028; MS Aug 31, 2027) decides it on both. Reviewed for these five events only.",
+   "caveat": "Polymarket Other if no nominee is announced by Nov 7, 2028 (Mississippi: Nov 2, 2027); Kalshi closes that morning. Kalshi may settle early on a consensus media projection, Polymarket on the state party's first official announcement: a recount that reversed a call would split them.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXRPRESPRIMARY",
+   "polymarket_event_slug_regex": "^iowa-presidential-republican-caucus-winner",
+   "status": "approved",
+   "note": "Both: the candidate with the most votes (final round) in the 2028 Iowa Republican contest that directs the delegates. Kalshi: the statewide primary or caucus allocating the most delegates; 'Uncommitted' is not a candidate. Polymarket: the final-round count that apportions statewide delegates.",
+   "caveat": "Polymarket Other if not known by the earlier of Nov 7, 2028 and the first day of the convention; Kalshi open to Nov 7, 2028. Ties: Polymarket pays the first last name alphabetically; Kalshi's text is silent.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXRNCCHAIRELECT",
+   "polymarket_event_slug_regex": "^next-rnc-chair-election-winner$",
+   "status": "approved",
+   "note": "Both: the person the RNC members elect Chair in the next election (Jan 2027); Polymarket counts Joe Gruters' re-election as Gruters.",
+   "caveat": "Polymarket Other if no Chair is elected by Mar 31, 2027; Kalshi open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXLOCALUT",
+   "polymarket_event_slug_regex": "^2027-salt-lake-city-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the Nov 2, 2027 Salt Lake City mayoral election (Kalshi 'general election'; Polymarket the winner after all ranked-choice rounds). Interim mayors don't count on Polymarket.",
+   "caveat": "Polymarket Other if the result is not known by Jun 30, 2028; Kalshi open to Nov 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXJACKSONVILLEMAYOR",
+   "polymarket_event_slug_regex": "^2027-jacksonville-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Jacksonville mayoral election (Mar 9; runoff May 18), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to May 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXNASHVILLEMAYOR",
+   "polymarket_event_slug_regex": "^2027-nashville-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Nashville mayoral election (Aug 5), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Mar 31, 2028; Kalshi open to Sep 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCOLUMBUSMAYOR",
+   "polymarket_event_slug_regex": "^2027-columbus-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the Nov 2, 2027 Columbus general election (top two from the May 4 primary), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Jun 30, 2028; Kalshi open to Nov 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCOLORADOSPRINGSMAYOR",
+   "polymarket_event_slug_regex": "^2027-colorado-springs-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Colorado Springs mayoral election (Apr 6), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to May 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXDENVERMAYOR",
+   "polymarket_event_slug_regex": "^2027-denver-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Denver mayoral election (Apr 6; runoff Jun 1), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to May 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXHOUSTONMAYOR",
+   "polymarket_event_slug_regex": "^2027-houston-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Houston mayoral election (Nov 2), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Jun 30, 2028; Kalshi open to Nov 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXTAMPAMAYOR",
+   "polymarket_event_slug_regex": "^2027-tampa-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Tampa mayoral election (Mar 2; runoff Apr 27), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXKANSASCITYMAYOR",
+   "polymarket_event_slug_regex": "^2027-kansas-city-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the Jun 22, 2027 Kansas City general election (top two from the Apr 6 primary), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to Jun 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXORLANDOMAYOR",
+   "polymarket_event_slug_regex": "^2027-orlando-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Orlando mayoral election (Nov 2), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Jun 30, 2028; Kalshi open to Nov 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXANCHORAGEMAYOR",
+   "polymarket_event_slug_regex": "^2027-anchorage-mayoral-election$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Anchorage mayoral election (Apr 6; runoff below 45%), including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Dec 31, 2027; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXVILNIUSMAYOR",
+   "polymarket_event_slug_regex": "^vilnius-mayoral-election-winner-2027$",
+   "status": "approved",
+   "note": "Both: winner of the 2027 Vilnius mayoral election (Mar 7; runoff Mar 21), as declared by the Central Electoral Commission, including any runoff. Interim mayors don't count on Polymarket; Kalshi resolves on the election.",
+   "caveat": "Polymarket Other if the result is not known by Sep 30, 2027; Kalshi open to Mar 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSAPPOROMAYOR",
+   "polymarket_event_slug_regex": "^sapporo-mayoral-election-winner-2027$",
+   "status": "approved",
+   "note": "Both: winner of the Apr 11, 2027 Sapporo mayoral election.",
+   "caveat": "Polymarket Other if the result is not known by Oct 31, 2027, or if no candidate reaches the legal minimum share and the election is re-run; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXKANAGAWAGOV",
+   "polymarket_event_slug_regex": "^kanagawa-gubernatorial-election-winner-2027$",
+   "status": "approved",
+   "note": "Both: winner of the Apr 11, 2027 Kanagawa gubernatorial election.",
+   "caveat": "Polymarket Other if the result is not known by Oct 31, 2027, or if no candidate reaches the legal minimum share and the election is re-run; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXOSAKAGOV",
+   "polymarket_event_slug_regex": "^osaka-gubernatorial-election-winner-2027$",
+   "status": "approved",
+   "note": "Both: winner of the Apr 11, 2027 Osaka gubernatorial election (Kalshi names the date; Polymarket the next election, scheduled that day).",
+   "caveat": "Polymarket Other if the result is not known by Oct 31, 2027, or if no candidate reaches the legal minimum share; Kalshi open to Apr 2028. An early resignation that moved the election off Apr 11 would need a re-read.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXMAYORBARCELONA",
+   "polymarket_event_slug_regex": "^next-mayor-of-barcelona$",
+   "status": "approved",
+   "note": "Both: the first mayor the Barcelona council elects, and who takes office, after the May 23, 2027 municipal elections (Kalshi: first to take the oath, including after a repeat ballot).",
+   "caveat": "Polymarket Other if not known by Dec 31, 2027; Kalshi open to Dec 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXWICOURT",
+   "polymarket_event_slug_regex": "^2027-wisconsin-supreme-court-election-winner$",
+   "status": "approved",
+   "note": "Both: winner of the Apr 6, 2027 Wisconsin Supreme Court general election (Kalshi: the February primary does not resolve it).",
+   "caveat": "Polymarket Other if not known by Sep 30, 2027; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXNAVARRA",
+   "polymarket_event_slug_regex": "^navarre-regional-election-winner$",
+   "status": "approved",
+   "note": "Both: the party or list winning the most seats in the Parliament of Navarre on May 23, 2027, a seat tie going to the higher vote total.",
+   "caveat": "Joint lists: Kalshi counts a list including UPN (e.g. with the PP) as UPN and otherwise for the party named first; Polymarket for the listed party with the most seats before. They agree for UPN-PP; a joint list of two other listed parties would need a re-read. Polymarket Other if not known by Dec 31, 2027; Kalshi open to May 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCZECHPRES",
+   "polymarket_event_slug_regex": "^czech-republic-presidential-election-winner$",
+   "status": "approved",
+   "note": "Both: winner of the next Czech presidential election (Jan 2028), including the runoff.",
+   "caveat": "Polymarket Other if not known by Feb 28, 2029; Kalshi closes Feb 5, 2029 and follows the new election Czech law requires after a tied runoff.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXFRPRES1RDEPT1ST",
+   "polymarket_event_slug_regex": "^french-presidential-election-first-round-1st-place-in-(?:val-de-marne|paris|haute-garonne)$",
+   "status": "approved",
+   "note": "Both: the candidate with the most valid first-round votes in the department in the Apr 18, 2027 French presidential election. Reviewed for these three departments.",
+   "caveat": "Ties for first: Kalshi splits the payout, Polymarket pays the first name alphabetically. Polymarket Other if not known by Dec 31, 2027; Kalshi open to Apr 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXEUROVISION",
+   "polymarket_event_slug_regex": "^eurovision-winner-2027$",
+   "status": "approved",
+   "note": "Both: the country ranked first in the Eurovision 2027 Grand Final (May 15, 2027).",
+   "caveat": "Polymarket Other if results are not announced by Jul 31, 2027; Kalshi open to Dec 2027.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXFINLANDPM",
+   "polymarket_event_slug_regex": "^next-prime-minister-of-finland$",
+   "status": "approved",
+   "note": "Both: the first PM appointed and in office after the Apr 18, 2027 Finnish election (caretakers excluded).",
+   "caveat": "Kalshi open to Apr 18, 2028, Polymarket Other after Dec 31, 2027. Kalshi resolves 'No one' if new elections are called before a government forms; Polymarket would pay that later winner (the case that sank the Greek PM family; no Finnish formation has ever failed that way).",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXESTONIAPM",
+   "polymarket_event_slug_regex": "^next-prime-minister-of-estonia$",
+   "status": "approved",
+   "note": "Both: the first PM appointed and in office after the Mar 7, 2027 Estonian election (caretakers excluded).",
+   "caveat": "Kalshi open to Mar 7, 2028, Polymarket Other after Dec 31, 2027. Kalshi resolves 'No one' if new elections are called before a government forms; Polymarket would pay that later winner.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXFIJIPM",
+   "polymarket_event_slug_regex": "^next-prime-minister-of-fiji$",
+   "status": "approved",
+   "note": "Both: the first PM appointed and in office after the next Fijian general election (due by Feb 6, 2027; caretakers excluded).",
+   "caveat": "Kalshi open to Feb 6, 2028, Polymarket Other after Dec 31, 2027. Kalshi resolves 'No one' if new elections are called before a government forms; Polymarket would pay that later winner.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXTWPREMIER",
+   "polymarket_event_slug_regex": "^next-premier-of-taiwan-before-2028$",
+   "status": "approved",
+   "note": "Both: the first person other than Cho Jung-tai to take office as Premier (acting and caretaker excluded) before 2028; an announcement or nomination alone does not count on either.",
+   "caveat": "Kalshi counts from its issuance, Polymarket from its creation; no change of premier fell between them.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSENATESUBPOENA",
+   "polymarket_event_slug_regex": "^who-will-a-senate-committee-vote-to-subpoena-before-2028$",
+   "status": "approved",
+   "note": "Both: a Senate committee or subcommittee votes (recorded, voice or unanimous consent) to subpoena the named person, or to authorise its chair to, before 2028. The two texts list the same exclusions.",
+   "caveat": "Kalshi counts from its issuance, Polymarket from its creation.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXTRUMPADMINLEAVE",
+   "polymarket_event_slug_regex": "^who-will-leave-trump-administration-before-2028$",
+   "status": "approved",
+   "note": "Both: the person's departure from the administration is ANNOUNCED before 2028, whatever its effective date. (The 2027 family was rejected because Kalshi then required actually vacating; its 2028 text counts the announcement.) Kalshi: no executive-branch post left, and a move to another post announced with it does not count.",
+   "caveat": "Polymarket's 'resignation/removal' could pay on a move to another post, and pays if the person dies in office (Kalshi: last fair price). A Kalshi YES is a Polymarket YES, so only YES Polymarket + NO Kalshi is hedged.",
+   "safe_yes": "polymarket",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXTRUMPCOUNTRIES",
+   "polymarket_event_slug_regex": "^which-countries-will-donald-trump-visit-in-2027",
+   "status": "approved",
+   "note": "Both: Trump enters the country's land territory (leaving the plane or boat) in 2027.",
+   "caveat": "Kalshi is stricter: a visit ongoing at Jan 1 and embassy-only presence don't count. Polymarket counts presence at 12:00 AM Jan 1 and embassies, requires confirmation inside 2027, and uses the territory the country controls (occupied Ukraine is not Ukraine). Only YES Polymarket + NO Kalshi is hedged; it would break only on a visit to occupied territory or a Dec 31 visit confirmed after midnight.",
+   "safe_yes": "polymarket",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXPUTINZELENSKYYLOCATION",
+   "polymarket_event_slug_regex": "^where-will-putin-and-zelenskyy-meet-next$",
+   "status": "approved",
+   "note": "Both: the country of the next in-person Putin-Zelenskyy meeting.",
+   "caveat": "Kalshi runs to Dec 31, 2028, Polymarket to Dec 31, 2027 ('No meeting'), so only YES Kalshi + NO Polymarket is hedged. Polymarket defines a meeting (direct interaction, not merely the same room) and counts Russian-held Ukraine as Russia; Kalshi's text has neither, so a brush-past at a summit could split which meeting is 'next'.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXACQANNOUNCEANNUAL",
+   "polymarket_event_slug_regex": "^which-companies-will-be-acquired-before-2028$",
+   "status": "approved",
+   "note": "Both: a signed, definitive agreement to acquire control of the company is announced before 2028; the deal need not close, and letters of intent and talks don't count.",
+   "caveat": "Kalshi also counts a sale of divisions that are the MAJORITY of operations; Polymarket needs substantially all, so only YES Kalshi + NO Polymarket is hedged. Polymarket also counts a merger leaving the company's holders under half; Kalshi's 'agreement to acquire' should read the same but does not say so.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSTEAMAWARDS",
+   "polymarket_event_slug_regex": "^steam-awards-2026-(?:game-of-the-year|vr-game-of-the-year|defies-description|outstanding-story-rich-game|this-is-my-job-now|best-game-you-suck-at|best-handheld-game|better-with-friends|labor-of-love|sit-back-and-relax|best-soundtrack|outstanding-visual-style|just-five-more-minutes)-winner$",
+   "status": "approved",
+   "note": "Both: the game that wins the category at the 2026 Steam Awards (announced Jan 2, 2027). Reviewed for these thirteen categories.",
+   "caveat": "Polymarket breaks a tie alphabetically and is Other if no winner by Jan 31, 2027; Kalshi is silent on ties and open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSPIC",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-picture-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Picture at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every film who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSDIR",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-director-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Director at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every director who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSACTO",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-actor-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Actor at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every nominee who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSACTR",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-actress-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Actress at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every nominee who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSSUPACTO",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-supporting-actor-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Supporting Actor at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every nominee who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCRITICSSUPACTR",
+   "polymarket_event_slug_regex": "^critics-choice-awards-2027-best-supporting-actress-winner$",
+   "status": "approved",
+   "note": "Both: winner of Best Supporting Actress at the 32nd Critics Choice Awards (Jan 3, 2027).",
+   "caveat": "Ties happen at the Critics Choice Awards (Best Actress, 2019). Kalshi pays every nominee who 'has won'; Polymarket pays the first last name (title) alphabetically and is Other if no winner by Apr 30, 2027. Kalshi is open to Jan 2028.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXGRAMMY",
+   "polymarket_event_slug_regex": "^grammys-2027-best-progressive-randb-album-winner",
+   "status": "approved",
+   "note": "Both: the album that wins Best Progressive R&B Album at the 69th Grammy Awards (Feb 7, 2027).",
+   "caveat": "Ties: Kalshi pays every album that 'has won', Polymarket the first title alphabetically. Kalshi is open to Dec 2027.",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXTIMECEO",
+   "polymarket_event_slug_regex": "^time-ceo-of-the-year-2026$",
+   "status": "approved",
+   "note": "Both: the person named TIME's CEO of the Year for 2026 in the official feature.",
+   "caveat": "Kalshi pays every co-recipient; Polymarket only the first listed name alphabetically, and Other if none is named by Jan 31, 2027 (Kalshi open to Mar 2027).",
+   "safe_yes": "kalshi",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXSEXYMAN",
+   "polymarket_event_slug_regex": "^peoples-sexiest-man-alive-2027$",
+   "status": "approved",
+   "note": "Both: People's 2027 Sexiest Man Alive.",
+   "caveat": "Tie handling differs (Kalshi splits $1 between joint winners; Polymarket pays the first name alphabetically). A tie breaks the hedge. Rare for this title. Polymarket Other if none by Dec 31, 2027, when Kalshi also closes.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXCS2",
+   "polymarket_event_slug_regex": "^blast-bounty-2027-season-1-winner$",
+   "status": "approved",
+   "note": "Both: the champion of BLAST Bounty 2027 Season 1 (Jan 14-24, 2027, Malta).",
+   "caveat": "Polymarket Other if the event is postponed past Feb 7, 2027 or cancelled; Kalshi closes Feb 8. Polymarket breaks a shared title alphabetically; Kalshi is silent.",
+   "rules_read": "2026-12-28"
+  },
+  {
+   "kalshi_series": "KXMLBSEASONGAMES",
+   "polymarket_event_slug_regex": "^mlb-games-played-in-the-2027-regular-season$",
+   "status": "approved",
+   "note": "Both: the number of official 2027 MLB regular-season games played is MORE than the strike (the title gate compares the strikes).",
+   "caveat": "Polymarket counts games played by Dec 31, 2027 if the season runs late; Kalshi closes Nov 7, 2027. Matters only if a lockout pushed the season into November.",
+   "rules_read": "2026-12-28"
   }
  ]
 }
