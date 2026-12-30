@@ -40,7 +40,7 @@ Two markets on the same count with different ranges (Kalshi "10 to 19 launches",
 
 ## How it works
 
-Between full runs, a lightweight re-price workflow (`reprice.yml`) re-checks the order books of already-matched pairs hourly at :17 (~1,200 requests), so the board catches arbs that open and close within a few hours.
+Between full runs, a lightweight re-price workflow (`reprice.yml`) re-checks the order books of already-matched pairs about every hour, started by `keeper.yml` (~1,200 requests), so the board catches arbs that open and close within a few hours.
 
 A GitHub Actions workflow runs twice daily (**12:07 + 00:07 UTC** —
 about 08:07 and 20:07 ET; off the minutes

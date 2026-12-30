@@ -13,6 +13,8 @@ name: Re-price (hourly)
 # best-effort and skipped about 2/3 of the old 2-hourly runs, so a denser
 # schedule at an off-peak minute (:17) keeps the board within ~1-2 h. The
 # shared concurrency group keeps runs from overlapping.
+# Since 2026-12-30 keeper.yml starts this about every hour; the cron below is a
+# second backstop.
 
 on:
   schedule:
@@ -114,9 +116,13 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # orderbook_depth.csv is re-fetched by every run and was ~70% of each
+          # re-price commit, so only the full refresh commits it (2026-12-30,
+          # when re-prices went from ~4 to ~24 a day). Restore the tracked copy:
+          # a modified file would block the rebase below.
+          git checkout -- data/raw/orderbook_depth.csv
           git add \
             data/raw/predictit_markets.csv \
-            data/raw/orderbook_depth.csv \
             data/processed/series_review.csv \
             data/template_refs.json \
             docs/arb_data.js

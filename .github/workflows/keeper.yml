@@ -1,0 +1,39 @@
+name: Keep prices hourly
+
+# Owner, 2026-12-30: true hourly prices. GitHub's cron started reprice.yml only ~4 times a
+# day, so one long job (tools/keeper.py) dispatches it about every hour and, before the
+# 6-hour job limit, dispatches its own successor. The cron here only restarts a broken
+# chain: a backstop run stops within seconds while an older keeper is running.
+# Holds 1 of the account's 20 concurrent job slots; free on a public repo.
+# Stop it: `gh workflow disable keeper.yml`, then cancel the running keeper run.
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      parent:
+        description: "Run id of the keeper handing over (set by the chain; leave empty by hand)"
+        type: string
+        default: ""
+
+# No concurrency group: in pred-arb-data this job would block every refresh.
+
+permissions:
+  actions: write       # dispatch reprice.yml and the next keeper
+  contents: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          sparse-checkout: tools
+      - name: Re-price hourly, hand off after ~5h45m
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PARENT: ${{ inputs.parent }}
+        run: python3 tools/keeper.py

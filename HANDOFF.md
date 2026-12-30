@@ -39,14 +39,15 @@ Every CI run's job summary also shows the live re-check of each guaranteed baske
 |---|---|---|
 | `refresh.yml` "Daily refresh" | 00:07, 12:07 | tests → `run_all.py` (scrape everything, re-match, price) → link check/repair → dashboard smoke test → live re-check → commit → health issue. ~10-15 min. |
 | `reprice.yml` "Re-price (hourly)" | :17 every hour | watchdog (dispatches `refresh.yml` if the last full scrape is > 14 h old) → tests → `run_all.py --reprice` (re-fetch only the matched pairs' books + PredictIt, ~1,200 requests) → same checks → commit → health issue. ~6-8 min. |
+| `keeper.yml` "Keep prices hourly" | always running; :41 cron as backstop | `tools/keeper.py`: starts a re-price ~57 min after the last pricing run started, unless one is queued or running; hands off to its successor after ~5h45m. Holds 1 of the account's 20 job slots. Stop: `gh workflow disable keeper.yml`, then cancel its run. |
 | `llm-validate.yml` | manual | Scores `tools/llm_review.py` against the hand-reviewed families. Unused: the owner prefers deterministic rules to an API key. |
 
 The workflows share the `pred-arb-data` concurrency group, so they never overlap. The link check
 and live re-check have `continue-on-error` and can't block a publish; failing tests or a failing
 smoke test do block it, and the live page then keeps its last good data.
 
-**GitHub's cron is best-effort and fires late or not at all.** In October 2026 the hourly
-re-price actually ran about 4 times a day (the same count as when it was every 2 h). Full
+**GitHub's cron is best-effort and fires late or not at all.** From October to December 2026 the
+hourly re-price ran about 4 times a day, which is why `keeper.yml` starts it since 2026-12-30. Full
 refreshes start up to ~6 h late, and the watchdog only runs when a re-price does. Health only
 runs inside a CI run, so it can't report a gap while nothing is running.
 
@@ -242,7 +243,8 @@ scanner passes and `fetch_depth`. The scanner's freshness guard refuses to publi
 CSV is older than 12 h (26 h for the Kalshi/Polymarket inputs in re-price mode).
 
 The full Kalshi/Polymarket scrapes are **not committed**. CI commits only an explicit file
-list: `docs/arb_data.js`, `data/reprice/*`, `predictit_markets.csv`, `orderbook_depth.csv`,
+list: `docs/arb_data.js`, `data/reprice/*`, `predictit_markets.csv`, `orderbook_depth.csv` (full
+refresh only, to keep the repo small),
 `matched_pairs.csv`, `election_pairs.csv`, `series_review.csv`, `house_incumbents.json`,
 `series_map.json` and `template_refs.json`. On a rebase conflict the full refresh keeps its
 own generated files, but master's `series_map.json` (the human edit).
