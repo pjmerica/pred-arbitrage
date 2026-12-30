@@ -170,7 +170,8 @@ CHANGELOG entry: write `[pending]`, commit, then fill in the hash in a follow-up
   - PredictIt: 10% of profit + 5% withdrawal.
   - Plus a 0.5¢ margin per basket.
 
-  Guaranteed needs ≥ 0.25% return. The flat `FEES` dict only feeds the display "net gap".
+  Guaranteed needs ≥ 0.25% return. The "net gap" column uses the same fees at the display prices (2026-12-30); the flat `FEES`
+  dict is only the fallback when no per-leg fees are passed.
   A Polymarket fee schedule whose exponent is not 1 is treated as unknown (flat fee).
 - **`annualized_return_pct`** (2026-11-12): return x 365 / days to settle, shown under the return.
   Most baskets settle months out: on 2026-11-12, 33 of 42 guaranteed baskets were under 4% a year.

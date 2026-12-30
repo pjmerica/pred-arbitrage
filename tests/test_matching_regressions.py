@@ -329,6 +329,21 @@ def test_compute_arb_uses_leg_fees():
     assert abs(real["guaranteed_return_pct"] - 100 * (0.03 - fees) / 0.97) < 0.01
 
 
+def test_net_gap_uses_leg_fees():
+    # The net gap was raw gap minus a flat 2% a leg until 2026-12-30.
+    kp = ("kalshi", kalshi_spec(1), "polymarket", polymarket_spec(0.04))
+    r = compute_arb(0.50, 0.60, 0.02, 0.02, leg_fees=kp)
+    want = 0.10 - 0.07 * 0.25 - 0.04 * 0.24 - FEE_SAFETY_MARGIN
+    assert abs(r["net_gap_pp"] - 100 * want) < 0.01
+    # PredictIt's fee is not symmetric: the dearer side is bought as NO (10c).
+    pi = ("predictit", predictit_spec(), "polymarket", polymarket_spec(0.0))
+    r = compute_arb(0.90, 0.60, 0.12, 0.02, leg_fees=pi)
+    assert abs(r["net_gap_pp"] - 100 * (0.30 - (0.10 * 0.90 + 0.05) - FEE_SAFETY_MARGIN)) < 0.01
+    # A 3c gap at the extremes survives real fees; flat fees hid it.
+    r = compute_arb(0.02, 0.05, 0.02, 0.02, leg_fees=kp)
+    assert r["profitable_onesided"] and compute_arb(0.02, 0.05, 0.02, 0.02)["net_gap_pp"] < 0
+
+
 # ── curated series map (2026-09-24) ────────────────────────────────────────
 
 from utils.series_map import load as load_series_map, status as series_status, slug_family

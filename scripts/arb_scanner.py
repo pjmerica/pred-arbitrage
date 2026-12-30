@@ -10,10 +10,10 @@ Reads data/processed/matched_pairs.csv and computes:
 
 Sorted by: guaranteed first, then by settle_date ascending (fastest to resolve).
 
-Fee assumptions (round-trip):
-  Kalshi:    2%  (1% taker each way)
-  PredictIt: 12% (10% on profits + ~2% effective withdrawal)
-  Polymarket: 2% (taker fee)
+Fees: basket math (guaranteed / pre-fee, stakes, returns) charges each leg
+its platform's real taker fee at the price it trades (utils/fees.py), plus
+FEE_SAFETY_MARGIN per basket. The net gap uses the same fees at the display
+prices. The flat FEES below apply only when no per-leg fees are passed in.
 
 Output: docs/arb_data.js
 """
@@ -35,12 +35,11 @@ from utils.fees import (leg_fee, kalshi_spec, polymarket_spec, predictit_spec,
                         FEE_SAFETY_MARGIN)
 
 FEES = {
-    # Conservative round-trip fee approximation per platform. Kept in
-    # lockstep with polling-agg's FEES dict.
-    # Kalshi taker fee tops out around 1% each way; Polymarket gas + fee
-    # tops out around 1% each way; 2% per platform leaves a cushion
-    # against slippage without burying real arbs under fake-fee math.
-    # PredictIt is 5% on profits + 5% on withdrawals = 12% effective.
+    # Flat per-platform approximation, NOT the fee used to call a basket
+    # guaranteed or for the net gap (that is utils/fees.py, per leg).
+    # Only compute_arb's fallback when no leg_fees are passed, and
+    # elections.py's first pass, which the depth pass recomputes. A leg with unknown fee parameters falls back
+    # to utils.fees.FLAT_FALLBACK instead.
     "kalshi":    0.02,
     "predictit": 0.12,
     "polymarket": 0.02,
@@ -225,8 +224,16 @@ def compute_arb(prob_a, prob_b, fee_a, fee_b,
         if bid is not None and ask is not None and 0 < bid <= ask < 1 and not (bid <= p <= ask):
             return (bid + ask) / 2
         return p
-    raw_gap = abs(_current(prob_a, bid_a, ask_a) - _current(prob_b, bid_b, ask_b))
-    net_gap = raw_gap - fee_a - fee_b
+    gap_a, gap_b = _current(prob_a, bid_a, ask_a), _current(prob_b, bid_b, ask_b)
+    raw_gap = abs(gap_a - gap_b)
+    if leg_fees is not None:
+        # Same fees as the basket math, at the display prices: YES on the
+        # cheaper side, NO on the dearer one (2026-12-30; was flat 2% a leg).
+        pl_a, sp_a, pl_b, sp_b = leg_fees
+        pay_a, pay_b = (gap_a, 1 - gap_b) if gap_a <= gap_b else (1 - gap_a, gap_b)
+        net_gap = raw_gap - leg_fee(pl_a, sp_a, pay_a) - leg_fee(pl_b, sp_b, pay_b) - FEE_SAFETY_MARGIN
+    else:
+        net_gap = raw_gap - fee_a - fee_b
 
     # Track which sides have REAL fetched bid/ask vs inferred fallback.
     # A leg counts as "real" if the live YES bid+ask AND a live NO ask
@@ -632,6 +639,8 @@ def run():
         fee_b = FEES.get(pb, 0.05)
 
         arb = compute_arb(r["implied_prob_a"], r["implied_prob_b"], fee_a, fee_b,
+                          leg_fees=(pa, _fee_spec(pa, r.get("market_id_a")),
+                                    pb, _fee_spec(pb, r.get("market_id_b"))),
                           yes_only=_bucket_yes(r))
 
         # Fill in platform names in action strings
